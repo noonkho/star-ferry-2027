@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rng, lerp } from '../util.js';
+import { rng } from '../util.js';
 
 // Wall looks. The number goes to the shader.
 export const ST = { solid: 0, windows: 1, bands: 2, glow: 3, rainbow: 4, chase: 5, party: 6, dots: 7, round: 8, homes: 9 };
@@ -71,4 +71,3 @@ export class City {
     m.frustumCulled = false; m.layers.enable(1); return m;
   }
 }
-export { lerp };

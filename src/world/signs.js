@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { blockCells } from '../dots.js';
 import { countDigit, T } from '../timeline.js';
+import { mod } from '../util.js';
 
 const ART = {
   heart: ['.##...##.', '####.####', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'],
@@ -24,8 +25,8 @@ function content(id, w, h, t) {
     return { key: 'w3', lines: ['2027'], color: [GOLD] };
   }
   const step = Math.floor(t / 4 + w * 0.37), after = t >= 0;
-  if (wide) { const s = ((step % 2) + 2) % 2; return after ? (s ? { key: 'a1', lines: ['新年快樂 2027'], color: [RED] } : { key: 'a2', lines: ['Happy New Year'], color: [GOLD] }) : s ? { key: 'b1', lines: ['聖誕快樂'], color: [GREEN] } : { key: 'b2', lines: ['Merry Christmas'], color: [RED] }; }
-  const s = ((step % 3) + 3) % 3;
+  if (wide) { const s = mod(step, 2); return after ? (s ? { key: 'a1', lines: ['新年快樂 2027'], color: [RED] } : { key: 'a2', lines: ['Happy New Year'], color: [GOLD] }) : s ? { key: 'b1', lines: ['聖誕快樂'], color: [GREEN] } : { key: 'b2', lines: ['Merry Christmas'], color: [RED] }; }
+  const s = mod(step, 3);
   if (after) return s === 0 ? { key: 'h', art: 'heart', color: [PINK] } : s === 1 ? (tall ? { key: 'y2', lines: ['新年', '快樂'], color: [RED, GOLD] } : { key: 'y1', lines: ['2027'], color: [GOLD] }) : { key: 'f', art: 'flake', color: [CYAN] };
   return s === 0 ? { key: 't', art: 'tree', color: [GREEN] } : s === 1 ? { key: 'f', art: 'flake', color: [WHITE] } : tall ? { key: 'x', lines: ['聖誕', '快樂'], color: [RED, GOLD] } : { key: 'h', art: 'heart', color: [RED] };
 }

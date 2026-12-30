@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Voxels } from '../voxel.js';
-import { rng, smooth } from '../util.js';
+import { mod, rng, smooth } from '../util.js';
 
 const S = 0.072; // one block of a person, in metres
 const mesh = (v, mat, origin) => { const m = new THREE.Mesh(v.geometry(S, origin, 0.035), mat); return m; };
@@ -102,7 +102,7 @@ export class Couple {
     this.group = new THREE.Group();
     this.noon = person(mat, 'noon'); this.joanne = person(mat, 'joanne');
         this.group.add(this.noon.g, this.joanne.g);
-    this.wave = { noon: -99, joanne: -99 }; this.hop = -99;
+    this.wave = { noon: -99, joanne: -99 };
   }
   // t: show time. now: seconds on the page clock, for taps.
   update(t, now, calm = 1) {
@@ -114,7 +114,7 @@ export class Couple {
     const cheer = pulse(t, -0.2, 7) + pulse(t, 141, 158);
     n.g.position.x = 0.62 - close * 0.13; j.g.position.x = -0.58 + close * 0.13;
     n.g.rotation.z = sway * 0.5 + close * 0.02; j.g.rotation.z = sway * 0.5 - close * 0.03;
-    const blink = (o) => (((t + o) % 4.3) + 4.3) % 4.3 < 0.13, joy = pulse(t, 0.2, 7) + pulse(t, 141, 158);
+    const blink = (o) => mod(t + o, 4.3) < 0.13, joy = pulse(t, 0.2, 7) + pulse(t, 141, 158);
     const glance = pulse(t, -44, -36) + pulse(t, 5, 10) + pulse(t, 52, 60) + pulse(t, 84, 92) + pulse(t, 164, 400);
     n.head.rotation.set(-0.3 * look + 0.06 * glance, -0.5 * glance, 0.05 * close + sway);
     j.head.rotation.set(-0.34 * look - 0.08 * glance, 0.5 * glance, -0.08 * close + sway);

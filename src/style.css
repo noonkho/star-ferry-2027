@@ -15,6 +15,7 @@ svg { display: block; fill: currentColor; } svg .b { fill: #fff; }
 /* the clock */
 .hud { position: fixed; transition: opacity .6s; }
 .quiet .hud { opacity: 0; pointer-events: none; }
+.quiet #bar { opacity: 1; } #bar button { transition: opacity .6s; } .quiet #bar button { opacity: 0; } .quiet #bar .hot { opacity: .6; pointer-events: auto; } /* the heart stays */
 #top { top: calc(18px + var(--t)); left: 0; right: 0; text-align: center; pointer-events: none; text-shadow: 0 2px 0 #0b1026, 0 0 14px #0b1026; }
 #label { font-size: 18px; color: var(--gold); }
 #time { font-size: 48px; line-height: 1.05; font-variant-numeric: tabular-nums; }

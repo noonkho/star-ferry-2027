@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Voxels } from '../voxel.js';
 import { GlowSet } from './glow.js';
 import { textCells } from '../dots.js';
-import { rng } from '../util.js';
+import { mod, rng } from '../util.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const V = 0.25; // one ferry block, in metres
@@ -29,7 +29,7 @@ export function buildFerry(voxMat, glowMat) {
     // Two decks with windows. The light inside comes from a warm core.
     for (let z = -hu; z < hu; z++) {
       const edge = z === -hu || z === hu - 1 || Math.abs(z + 0.5) > half(x + (x > 0 ? 1 : -1), 40, 24) - 0.1;
-      const post = (((x % 7) + 7) % 7) === 0;
+      const post = mod(x, 7) === 0;
       if (edge) {
         for (let y = 8; y < 12; y++) v.set(x, y, z, y === 11 ? W : G);
         if (post) for (let y = 12; y < 16; y++) v.set(x, y, z, W);
@@ -48,7 +48,7 @@ export function buildFerry(voxMat, glowMat) {
     }
   }
   // Top deck at the front: warm wood and a white rail.
-  for (let x = 20; x < 64; x++) { const h = Math.min(half(x, 40, 24), 17) - 1; for (let z = -h; z < h; z++) v.set(x, 27, z, ((z % 3) + 3) % 3 === 0 ? TEAK2 : TEAK); }
+  for (let x = 20; x < 64; x++) { const h = Math.min(half(x, 40, 24), 17) - 1; for (let z = -h; z < h; z++) v.set(x, 27, z, mod(z, 3) === 0 ? TEAK2 : TEAK); }
   const rail = [], edgeAt = (x) => { const a = Math.max(0, x - 40) / 24; return a >= 1 ? 0.4 : Math.max(0.4, 17 * Math.pow(1 - a * a, 0.62) - 1.3); };
   for (const s of [-1, 1]) for (let x = 20; x < 63; x += 1) rail.push([x, s * edgeAt(x), x + 1, s * edgeAt(x + 1)]);
   rail.push([63, -edgeAt(63), 63, edgeAt(63)]);

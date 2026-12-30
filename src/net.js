@@ -30,10 +30,10 @@ export class Link extends EventTarget {
   // clock: gives the corrected time in ms. session: gives { t0, rev } of a show that a person started.
   constructor({ key, me, clock, session }) {
     super(); Object.assign(this, { me, clock, session }); this.seen = new Set(); this.got = []; this.peerAt = -1e9; this.relays = []; this.sent = [];
-    const data = (d) => this.receive(d), state = () => { this.emit('state'); this.hello(); };
-    secrets(key).then((s) => { if (this.dead) return; this.s = s; this.relays = [...MQTT.map((u) => new Mqtt(u, s.topic, data, state)), ...NOSTR.map((u) => nostrLink(u, s.topic, { onMessage: data, onState: state }))]; });
-    this.timer = setInterval(() => { const n = performance.now(); for (const r of this.relays) if (r.up && n - r.last > 25000) r.kick(); // no answer: the network changed
-      this.hello(); this.emit('state'); }, 5000);
+    const data = (d) => this.receive(d), state = () => this.hello();
+    secrets(key).then((s) => { this.s = s; this.relays = [...MQTT.map((u) => new Mqtt(u, s.topic, data, state)), ...NOSTR.map((u) => nostrLink(u, s.topic, { onMessage: data, onState: state }))]; });
+    setInterval(() => { const n = performance.now(); for (const r of this.relays) if (r.up && n - r.last > 25000) r.kick(); // no answer: the network changed
+      this.hello(); }, 5000);
   }
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
   get online() { return this.relays.some((r) => r.up); }
@@ -49,11 +49,9 @@ export class Link extends EventTarget {
     const got = performance.now(), m = check(await unseal(this.s.aes, d), this.me); if (!m) return;
     if (Math.abs(m.at - this.clock()) > 60000) return; // an old copy
     if (this.seen.has(m.id)) return; this.seen.add(m.id); if (this.seen.size > 400) this.seen = new Set([...this.seen].slice(-200));
-    const was = this.peerHere; if (m.k === 'bye') { this.peerAt = -1e9; this.emit('state'); return; } this.peerAt = got; if (!was) { this.emit('join'); this.hello(); }
+    const was = this.peerHere; if (m.k === 'bye') { this.peerAt = -1e9; return; } this.peerAt = got; if (!was) { this.emit('join'); this.hello(); }
     if (m.k === 'hi') {
       const mine = this.session(); if (num(m.rev, 1, 1e14) && m.rev > mine.rev && (m.t0 === null || validT0(this.clock(), m.t0))) this.emit('session', { t0: m.t0, rev: m.rev });
     } else { this.got = this.got.filter((x) => got - x < 1000); if (this.got.length < 8) { this.got.push(got); this.emit(m.k, m); } }
-    this.emit('state');
   }
-  close() { this.dead = true; clearInterval(this.timer); this.send('bye'); setTimeout(() => this.relays.forEach((r) => r.close()), 250); }
 }

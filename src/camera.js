@@ -37,13 +37,11 @@ function curve(keys, t, get) {
   return (2 * k3 - 3 * k2 + 1) * va + (k3 - 2 * k2 + k) * d * slope(i) + (-2 * k3 + 3 * k2) * vb + (k3 - k2) * d * slope(i + 1);
 }
 
-export const VIEWS = ['film', 'third', 'first'];
-
 export class CameraRig {
   constructor(camera) { this.c = camera; this.view = 'film'; this.me = 'noon'; this.yaw = 0; this.pitch = 0; this.drag = false; this.tilt = 0; this.fade = 1; this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); }
   turn(dx, dy) { const lim = this.view === 'film' ? 0.55 : Math.PI; this.yaw = clamp(this.yaw + dx, -lim, lim); this.pitch = clamp(this.pitch + dy, -0.5, this.view === 'film' ? 0.35 : 0.8); }
   // aim: how much the show wants the eye to look up (drones) and left (fireworks)
-  update(t, dt, ship, wide) {
+  update(t, dt, ship) {
     if (!this.drag) { const k = Math.exp(-dt * (this.view === 'film' ? 1.6 : 0.25)); this.yaw *= k; this.pitch *= k; }
     let f, p = this.p, l = this.l; this.fade = 1; this.peek = 0;
     if (this.view === 'film') {

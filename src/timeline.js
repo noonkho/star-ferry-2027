@@ -3,6 +3,8 @@ import { clamp } from './util.js';
 // All show times are seconds from midnight in Hong Kong (UTC+8).
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0, 0);
 export const T = { depart: -100, count: -10, zero: 0, drones: 9, fireworks: 100, finale: 140, dock: 162, end: 176 };
+// When the drones begin to move into each picture. The sound uses the same times.
+export const DRONES_AT = { rise: 9, year: 21, newyear: 30.5, heart: 39.5, withyou: 47.5, couple: 55, everyyear: 63.5, getwell: 72, ferry: 79.5, love: 87, away: 97 };
 export const LEAD = 6; // seconds from "start" to the first move, so that both phones get the message
 
 const live = (now) => (now - MIDNIGHT) / 1000;

@@ -1,10 +1,8 @@
 // Camera views and sound file. node tools/views.mjs views|sound
-import { chromium } from 'playwright-core'; import { homedir } from 'node:os'; import { existsSync, readdirSync, writeFileSync } from 'node:fs';
-const root = `${homedir()}/Library/Caches/ms-playwright`, dir = readdirSync(root).filter((d) => /^chromium-\d+$/.test(d)).sort().at(-1);
-const exe = ['Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', 'Chromium.app/Contents/MacOS/Chromium'].map((p) => `${root}/${dir}/chrome-mac-arm64/${p}`).find(existsSync);
-const b = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+import { writeFileSync } from 'node:fs'; import { launchChromium, openLab } from './browser.mjs';
+const b = await launchChromium();
 const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); p.on('pageerror', (e) => console.log('PAGEERROR', e.message, e.stack?.slice(0, 400)));
-await p.goto('http://localhost:5199/?lab=1'); await p.waitForFunction('window.ready===true', null, { timeout: 40000 });
+await openLab(p);
 if (process.argv[2] === 'views') for (const [v, me, t, yaw] of [['third', 'noon', -20, 0], ['third', 'noon', 24, 0], ['third', 'noon', 119, 0], ['first', 'noon', -5, 0], ['first', 'noon', -20, 1.35], ['first', 'joanne', 93, 0], ['first', 'joanne', 119, 0], ['first', 'joanne', 50, -1.35]]) {
   const d = await p.evaluate(([v, me, t, yaw]) => { const r = world.rig; r.view = v; r.me = me; window.shot(t); r.yaw = yaw; r.drag = true; world.render(t, 5, 0.016); world.render(t, 5, 0.016); return document.getElementById('c').toDataURL(); }, [v, me, t, yaw]); writeFileSync(`shots/v_${v}_${me}_${t}.png`, Buffer.from(d.split(',')[1], 'base64'));
 } else {

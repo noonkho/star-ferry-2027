@@ -39,7 +39,8 @@ export class World {
     this.drones = new Drones(this.u); this.drones.points.layers.enable(1); s.add(this.drones.group);
     const base = this.shipAt(130).addScaledVector(LEFT, 360);
     this.fw = new Fireworks(this.u, base, new THREE.Vector3().crossVectors(LEFT, UP)); this.fw.show.layers.enable(1); this.fw.tap.layers.enable(1); s.add(this.fw.group);
-    this.rig = new CameraRig(this.camera); this.post = new Post(r); this.hearts = []; this.q = 1;
+    city.mesh.renderOrder = -3; this.water.mesh.renderOrder = -2; this.ship.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -4; }); // near things first: the phone then skips hidden sky and water
+    this.rig = new CameraRig(this.camera); this.post = new Post(r); this.q = 1;
   }
   shipAt(t) { const k = crossing(t); return new THREE.Vector3(lerp(SHIP_A[0], SHIP_B[0], k), 0, lerp(SHIP_A[1], SHIP_B[1], k)); }
   resize(w, h, q = this.q) {

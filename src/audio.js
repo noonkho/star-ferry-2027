@@ -1,4 +1,4 @@
-import { T } from './timeline.js';
+import { DRONES_AT, T } from './timeline.js';
 import { clamp, rng, smooth } from './util.js';
 
 // All sound is made by code. The same time t always gives the same notes on both phones.
@@ -39,7 +39,7 @@ export class Score {
     for (const [t, f, c] of [[1.3, [147, 185], 1000], [2.0, [87.3, 110, 130.8], 700], [2.7, [196, 247], 1200], [3.6, [110, 138.6], 800]]) e.push({ t, k: 'horn', f, v: 0.13, d: 3, cut: c, pan: r() * 1.6 - 0.8 });
     e.push(...auld(4, 1), ...auld(4 + 64 * BEAT, 2), ...auld(4 + 128 * BEAT, 3)); // the last note is at 161 s, with the last fireworks
     e.push({ t: 163, k: 'horn', f: [262, 330], v: 0.2, d: 1.2, cut: 1700 }, { t: 166, k: 'clang', v: 0.25 });
-    for (const s of [9, 21, 30.5, 39.5, 47.5, 55, 63.5, 72, 79.5, 87, 97]) e.push({ t: s, k: 'whoosh', v: 0.10 }, { t: s + 2.9, k: 'shine', v: 0.09 });
+    for (const s of Object.values(DRONES_AT)) e.push({ t: s, k: 'whoosh', v: 0.10 }, { t: s + 2.9, k: 'shine', v: 0.09 });
     for (const b of bursts) { e.push({ t: b.t - 1.2, k: 'whistle', v: 0.018 }, { t: b.t + 0.32, k: 'boom', v: 0.13 + 0.09 * r(), pan: r() - 0.5 }); if (b.type === 'willow' || r() < 0.35) e.push({ t: b.t + 1.1, k: 'crackle', v: 0.05 }); }
     this.list = e.sort((a, b) => a.t - b.t);
     this.silent = silent(0); this.auld = auld(BEAT, 1);

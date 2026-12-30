@@ -7,7 +7,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 export function buildSky(uniforms) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(5200, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { uTime: uniforms.uTime, uFlash: uniforms.uFlash },
-    vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w; }',
     fragmentShader: `varying vec3 d; uniform float uTime; uniform vec3 uFlash; ${NOISE}
       void main(){ vec3 n=normalize(d); float e=max(n.y,0.);
         vec3 c=mix(vec3(.060,.042,.105),vec3(.016,.024,.075),smoothstep(0.,.32,e)); c=mix(c,vec3(.004,.008,.030),smoothstep(.25,.9,e));
@@ -20,7 +20,7 @@ export function buildSky(uniforms) {
         c+=vec3(.75,.85,1.)*st*(1.-cl)*smoothstep(.08,.35,n.y)*(.35+.35*sin(uTime*1.5+s*600.));
         c+=uFlash*(.10*exp(-e*2.)+.05*cl); gl_FragColor=vec4(c,1.); }`,
   }));
-  m.renderOrder = -10; m.frustumCulled = false; return m;
+  m.renderOrder = -1; m.frustumCulled = false; return m;
 }
 
 // Square snow flakes in a box that follows the camera.

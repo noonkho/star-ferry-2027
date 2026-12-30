@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { blockCells } from '../dots.js';
 import { DRONE_WORDS } from '../words.js';
-import { clamp, rng } from '../util.js';
+import { clamp, mod, rng } from '../util.js';
+import { DRONES_AT, T } from '../timeline.js';
 
 export const N = 1800;
 const C = (h) => new THREE.Color(h);
 const PINK = C(0xff5fa2), CYAN = C(0x4fd8ff), GOLD = C(0xffc04a), WHITE = C(0xfff4de), RED = C(0xff3b4e), VIOLET = C(0xa77bff), MINT = C(0x6dffc0);
 const mix = (a, b, k) => a.clone().lerp(b, clamp(k));
-const rainbow = (k) => new THREE.Color().setHSL(((k % 1) + 1) % 1, 0.95, 0.62);
+const rainbow = (k) => new THREE.Color().setHSL(mod(k, 1), 0.95, 0.62);
 
 const ART = {
   couple: { pal: { h: 0x6f7dff, s: 0xffcfa6, b: 0x3f74ff, m: 0xff3d58, j: 0x4aa3ff, J: 0xd07b45, c: 0xc9d6ea, w: 0xffffff, k: 0xb07bff, r: 0xff3b6b, y: 0xffd25a, p: 0xff9fb8 }, rows: [
@@ -25,17 +26,17 @@ const nameColor = (yearGold) => (u, v, line, wide, lines) => {
 
 // start = time when the drones begin to move into this picture.
 export const SCENES = [
-  { id: 'rise', start: 9, move: 5.5, words: 'hello26', color: nameColor(false) },
-  { id: 'year', start: 21, move: 3.2, words: 'hello27', color: nameColor(true) },
-  { id: 'newyear', start: 30.5, move: 3, words: 'newyear', color: (u, v) => mix(RED, GOLD, v * 1.1) },
-  { id: 'heart', start: 39.5, move: 3, shape: 'heart', spin: 0.8 },
-  { id: 'withyou', start: 47.5, move: 2.8, words: 'withyou', color: (u, v) => mix(PINK, WHITE, v * 0.55) },
-  { id: 'couple', start: 55, move: 3, art: 'couple' },
-  { id: 'everyyear', start: 63.5, move: 3, words: 'everyyear', color: (u, v) => mix(CYAN, VIOLET, u) },
-  { id: 'getwell', start: 72, move: 2.8, words: 'getwell', color: (u, v) => mix(MINT, WHITE, v * 0.5) },
-  { id: 'ferry', start: 79.5, move: 2.8, art: 'ferry' },
-  { id: 'love', start: 87, move: 3, words: 'love', color: (u, v, line, wide) => (wide ? (u < 0.42 ? RED : PINK) : line === 0 ? RED : PINK) },
-  { id: 'away', start: 97, move: 4.5, shape: 'away' },
+  { id: 'rise', start: DRONES_AT.rise, move: 5.5, words: 'hello26', color: nameColor(false) },
+  { id: 'year', start: DRONES_AT.year, move: 3.2, words: 'hello27', color: nameColor(true) },
+  { id: 'newyear', start: DRONES_AT.newyear, move: 3, words: 'newyear', color: (u, v) => mix(RED, GOLD, v * 1.1) },
+  { id: 'heart', start: DRONES_AT.heart, move: 3, shape: 'heart', spin: 0.8 },
+  { id: 'withyou', start: DRONES_AT.withyou, move: 2.8, words: 'withyou', color: (u, v) => mix(PINK, WHITE, v * 0.55) },
+  { id: 'couple', start: DRONES_AT.couple, move: 3, art: 'couple' },
+  { id: 'everyyear', start: DRONES_AT.everyyear, move: 3, words: 'everyyear', color: (u, v) => mix(CYAN, VIOLET, u) },
+  { id: 'getwell', start: DRONES_AT.getwell, move: 2.8, words: 'getwell', color: (u, v) => mix(MINT, WHITE, v * 0.5) },
+  { id: 'ferry', start: DRONES_AT.ferry, move: 2.8, art: 'ferry' },
+  { id: 'love', start: DRONES_AT.love, move: 3, words: 'love', color: (u, v, line, wide) => (wide ? (u < 0.42 ? RED : PINK) : line === 0 ? RED : PINK) },
+  { id: 'away', start: DRONES_AT.away, move: 4.5, shape: 'away' },
 ];
 
 export function sceneAt(t) {
@@ -167,6 +168,6 @@ export class Drones {
     this.u.uK.value = k; this.u.uAngA.value = ang(SCENES[i - 1]); this.u.uAngB.value = ang(SCENES[i]);
     this.u.uSize.value = (this.pa + (this.pb - this.pa) * k) * 0.98;
     this.u.uSwirl.value = SCENES[i].id === 'rise' ? this.w * 0.05 : this.w * 0.1;
-    this.u.uOn.value = clamp((t - 9) / 1.5);
+    this.u.uOn.value = clamp((t - T.drones) / 1.5);
   }
 }

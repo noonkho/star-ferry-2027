@@ -102,6 +102,8 @@ export class Fireworks {
   }
   update(t, now) {
     this.show.visible = t > T.fireworks - 1 && t < T.dock + 4; this.show.material.uniforms.uT.value = t;
+    let a = -1, z = -1; this.list.forEach((b, i) => { if (t > b.t - 1.3 && t < b.t + b.life * 1.2 + 0.4) { if (a < 0) a = i; z = i; } }); // draw only the living ones
+    this.show.geometry.setDrawRange(Math.max(a, 0) * PER, (a < 0 ? 0 : z - a + 1) * PER);
     this.tap.visible = this.taps.some((b) => now < b.t + 5); this.tap.material.uniforms.uT.value = now;
     this.light.setRGB(0, 0, 0); const c = new THREE.Color();
     const glow = (b, time) => { const a = time - b.t; if (a > 0 && a < 1.8) this.light.add(c.setHex(PAL[b.pal][0]).multiplyScalar(0.5 * Math.min(1, a * 8) * (1 - a / 1.8) ** 1.5)); };
