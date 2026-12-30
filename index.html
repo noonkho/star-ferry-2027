@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0b1026">
+<title>天星小輪 2026 → 2027</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preload" href="./cubic11.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="夜晚的維多利亞港，Noon 與 Joanne 在天星小輪上"></canvas>
+<div id="touch"></div>
+<div id="hearts" aria-hidden="true"></div>
+<p id="big" aria-live="polite"></p>
+
+<section id="top" class="hud" hidden>
+  <p id="label"></p>
+  <p id="time"></p>
+  <p id="peer"><i></i><span></span></p>
+</section>
+<p id="toast" role="status"></p>
+<nav id="bar" class="hud" hidden>
+  <button id="b-heart" class="hot" aria-label="送心心"></button>
+  <button id="b-wave" aria-label="揮手"></button>
+  <button id="b-view" aria-label="轉鏡頭"></button>
+  <button id="b-sound" aria-label="聲音"></button>
+</nav>
+<div id="side" class="hud" hidden>
+  <button id="b-start"></button>
+  <button id="b-invite"></button>
+</div>
+
+<main id="ticket">
+  <div class="paper">
+    <header><b>天星小輪</b><span>跨年特別班次</span></header>
+    <div class="route"><span>尖沙咀</span><i></i><span>中環</span></div>
+    <dl>
+      <div><dt>開船</dt><dd>31.12.2026 夜晚</dd></div>
+      <div><dt>到岸</dt><dd>01.01.2027</dd></div>
+      <div><dt>乘客</dt><dd id="who"><button data-who="noon">Noon</button><button data-who="joanne">Joanne</button></dd></div>
+    </dl>
+    <p id="note">開大聲啲，坐低或者瞓低，慢慢睇。</p>
+    <button id="board" disabled>準備緊…</button>
+  </div>
+</main>
+
+<section id="end" hidden>
+  <p class="yr">2027</p>
+  <p id="end-line"></p>
+  <button id="again">再搭一次</button>
+  <button id="stay" class="plain">留喺度</button>
+  <p class="credit">地圖資料 © OpenStreetMap contributors · 字型 Cubic 11 (OFL)</p>
+</section>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

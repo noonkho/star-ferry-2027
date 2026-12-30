@@ -1,0 +1,16 @@
+# Private. Never publish.
+images/
+private/
+*.JPG
+*.jpg
+*.HEIC
+*.mov
+*.mp4
+.DS_Store
+node_modules/
+.vite/
+research/
+shots/
+dist/
+PLAN.md
+tools/font/*.ttf
