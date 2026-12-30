@@ -57,7 +57,7 @@ const VIEW = { film: '電影鏡頭', third: '企喺後面睇', first: '用自己
 $('b-heart').addEventListener('click', () => { heart(me); link?.send('heart'); });
 $('b-wave').addEventListener('click', () => { wave(me); link?.send('wave'); });
 $('b-view').addEventListener('click', () => { const r = world.rig, v = Object.keys(VIEW); r.view = v[(v.indexOf(r.view) + 1) % 3]; r.yaw = r.pitch = 0; toast(VIEW[r.view]); });
-$('b-sound').addEventListener('click', () => { const m = sound.on && sound.ctx?.state === 'running'; sound.unlock(); sound.setMuted(m); $('b-sound').replaceChildren(icon(m ? 'off' : 'on')); });
+$('b-sound').addEventListener('click', () => { const m = sound.on && !wasSilent && sound.ctx?.state === 'running'; wasSilent = false; sound.unlock(); sound.setMuted(m); $('b-sound').replaceChildren(icon(m ? 'off' : 'on')); });
 $('b-start').addEventListener('click', () => (hand ? setSession(null) : start())); $('again').addEventListener('click', start); $('stay').addEventListener('click', () => { stayed = true; });
 $('b-invite').append(icon('send'), '傳俾 Joanne'); $('b-invite').addEventListener('click', async () => {
   const url = `${location.origin}${location.pathname}#k=${key}&r=joanne`;
@@ -113,7 +113,7 @@ function loop(ms) {
   world.render(t, ms / 1000, dt, calm); if (aboard) { sound.update(t); screen(t, now); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) sound?.ctx?.suspend(); else { sum = frames = 0; if (aboard) { sound.unlock(); awake(); link?.hello(); } clock.sync(); } });
-addEventListener('pointerdown', () => { if (aboard && sound.ctx?.state !== 'running') sound.unlock(); }, true); // iPhone: sound can come back only in a tap
+let wasSilent = false; addEventListener('pointerdown', () => { wasSilent = aboard && sound.ctx?.state !== 'running'; if (wasSilent) sound.unlock(); }, true); // iPhone: sound can come back only in a tap
 addEventListener('pagehide', () => link?.send('bye')); let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => world && fit(), 120); });
 
 async function boot() {

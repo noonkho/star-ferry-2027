@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'; import { launchChromium, openLab } from './browser.mjs';
 const [A, B, out] = [Number(process.argv[2]), Number(process.argv[3]), process.argv[4]], FPS = 30;
 const b = await launchChromium(), p = await b.newPage({ viewport: { width: 720, height: 1280 }, deviceScaleFactor: 1 }); await openLab(p);
-const f = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', FPS, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+const f = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', FPS, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '25', '-maxrate', '4M', '-bufsize', '8M', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
 await p.evaluate(async () => { await document.fonts.load('80px "Ferry Pixel"'); const c = document.createElement('canvas'); c.width = 720; c.height = 1280; window.g = c.getContext('2d'); });
 for (let i = 0; i < Math.round((B - A) * FPS); i += 15) {
   const pics = await p.evaluate(([A, i, FPS, last]) => { const o = []; for (let k = i; k < Math.min(i + 15, last); k++) {

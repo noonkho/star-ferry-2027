@@ -87,7 +87,7 @@ export function buildFerry(voxMat, glowMat) {
   const cells = textCells('天星小輪', 1);
   for (const [cx, cy] of cells.cells) board.set(0, -cy, cx, 0xfff0c0, 1.2);
   const b = new THREE.Mesh(board.geometry(0.075, [0, -cells.h / 2, cells.w / 2], 0), voxMat); b.position.set(10 * V + 0.06, 34.5 * V, 0); b.rotation.y = Math.PI;
-  const b2 = b.clone(); b2.rotation.y = 0; b2.position.x = 9 * V - 0.06;
+  const b2 = b.clone(); b2.rotation.set(0, 0, 0); b2.position.x = 9 * V - 0.06;
   group.add(b, b2);
 
   const lamps = new GlowSet();
