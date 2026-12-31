@@ -1,4 +1,5 @@
-import GLYPHS from './glyphs.json';
+import FONT from './glyphs.json';
+const GLYPHS = { ...FONT, '♥': { w: 11, r: ['', '', '', '.##...##.', '####.####', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'] } };
 
 // Text as a list of [column, row, letter number] cells from the pixel font.
 export function textCells(text, gap = 0) {
@@ -21,7 +22,7 @@ export function blockCells(lines, leading = 3, gap = 0) {
   const w = Math.max(...parts.map((p) => p.w)); const cells = []; let y = 0;
   parts.forEach((p, line) => {
     const dx = Math.floor((w - p.w) / 2);
-    p.cells.forEach(([a, b, n]) => cells.push([a + dx, b + y, line, lines[line][n]])); y += p.h + leading;
+    p.cells.forEach(([a, b, n]) => cells.push([a + dx, b + y, line, [...lines[line]][n], n])); y += p.h + leading;
   });
   return { cells, w, h: y - leading };
 }

@@ -3,7 +3,7 @@ import { blockCells } from '../dots.js';
 import { DRONE_WORDS } from '../words.js';
 import { clamp, mod, rng, smooth } from '../util.js';
 import { DRONES_AT, T } from '../timeline.js';
-import { coupleArt, ferryArt, MINI } from './art.js';
+import { coupleArt, ferryArt, HEART, MINI } from './art.js';
 
 export const N = 3300, M = 660; // drones for the picture, and drones that dance round it
 const C = (h) => new THREE.Color(h), TAU = Math.PI * 2;
@@ -12,26 +12,29 @@ const mix = (a, b, k) => a.clone().lerp(b, clamp(k));
 const rainbow = (k) => new THREE.Color().setHSL(mod(k, 1), 0.95, 0.62);
 const fract = (x) => x - Math.floor(x), rnd = (x) => fract(Math.sin(x * 127.1 + 11.7) * 43758.5453);
 
-// Each letter has only one colour. The computer and the phone use the same colours.
-const letter = (map, year) => (u, v, ch) => { for (const [set, c] of map) if (set.includes(ch)) return c; return year ? rainbow(u * 0.8 + 0.02) : WHITE; };
-const NAMES = [['No', CYAN], ['與', WHITE], ['Jae', PINK], ['攜手', GOLD]];
-const names = (year) => { const f = letter(NAMES, year); return (u, v, ch, line, text) => (ch === 'n' || ch === 'o' ? (text.indexOf('J') >= 0 && (text.indexOf('N') < 0 || u > 0.5) ? PINK : CYAN) : f(u, v, ch)); };
+// Each letter has only one colour. The computer and the phone use the same colours. tag = letter + its number, for example '21' is the second 2.
+const YEAR = { 20: 0, '00': 1, 21: 2, 70: 3 }, year = (tag) => (tag in YEAR ? rainbow(0.02 + YEAR[tag] * 0.25) : null);
+const letter = (map) => (u, v, ch, line, text, tag) => { for (const [set, c] of map) if (set.includes(ch)) return c; return year(tag) || WHITE; };
+const NAMES = letter([['No', CYAN], ['與', WHITE], ['Jae', PINK], ['攜手', GOLD]]);
+const names = (u, v, ch, line, text, tag) => (ch === 'n' || ch === 'o' ? (text.indexOf('J') >= 0 && (text.indexOf('N') < 0 || u > 0.5) ? PINK : CYAN) : NAMES(u, v, ch, line, text, tag));
+const FIRST = letter([['許總', CYAN], ['呂', PINK], ['2026、', WHITE], ['初相識', GOLD]]);
 
 // start = time when the drones begin to move into this picture. dance = what flies round it.
+// carry = the part of the last picture that stays whole and flies to its new place. The other drones melt into the ring, and then make the rest.
 export const SCENES = [
-  { id: 'rise', start: DRONES_AT.rise, move: 5.5, words: 'hello26', color: names(false), dance: [['comets', 1, [CYAN, PINK, GOLD]]] },
-  { id: 'step', start: DRONES_AT.step, move: 2.4, words: 'step', color: letter([['踏入', GOLD], ['2026', WHITE]]), dance: [['warp', 1, [GOLD, WHITE, CYAN]]] },
-  { id: 'portal', start: DRONES_AT.portal, move: 2.2, shape: 'galaxy', dance: [['warp', 1, [VIOLET, CYAN, PINK]]] },
-  { id: 'year', start: DRONES_AT.year, move: 2.6, words: 'year27', solid: true, color: letter([], true), dance: [['shock', 0.6, [GOLD, WHITE, PINK]], ['pops', 0.4, [GOLD, PINK, CYAN]]] },
-  { id: 'hello', start: DRONES_AT.hello, move: 2.8, words: 'hello27', color: names(true), dance: [['ribbon', 0.55, [CYAN, PINK]], ['pops', 0.45, [GOLD, PINK, CYAN]]] },
-  { id: 'newyear', start: DRONES_AT.newyear, move: 3, words: 'newyear', color: (u, v) => mix(RED, GOLD, v * 1.1), dance: [['parade', 0.55, ['lantern', 'star']], ['pops', 0.45, [GOLD, RED, ORANGE]]] },
-  { id: 'heart', start: DRONES_AT.heart, move: 3, shape: 'heart', spin: 0.8, dance: [['ribbon', 1, [PINK, GOLD]]] },
-  { id: 'withyou', start: DRONES_AT.withyou, move: 2.8, words: 'withyou', color: (u, v) => mix(PINK, WHITE, v * 0.55), dance: [['parade', 1, ['heart']]] },
-  { id: 'couple', start: DRONES_AT.couple, move: 3, art: coupleArt, fine: true, dance: [['parade', 0.6, ['star', 'heart']], ['comets', 0.4, [GOLD, PINK]]] },
-  { id: 'everyyear', start: DRONES_AT.everyyear, move: 3, words: 'everyyear', color: (u, v) => mix(CYAN, VIOLET, u), dance: [['parade', 1, ['flower', 'sun', 'leaf', 'flake']]] }, // the four seasons
-  { id: 'getwell', start: DRONES_AT.getwell, move: 2.8, words: 'getwell', color: (u, v) => mix(MINT, WHITE, v * 0.5), dance: [['parade', 0.6, ['clover', 'heart']], ['ribbon', 0.4, [MINT, WHITE]]] },
-  { id: 'ferry', start: DRONES_AT.ferry, move: 2.8, art: ferryArt, dance: [['parade', 0.45, ['gull', 'star']], ['comets', 0.55, [CYAN, GOLD]]] },
-  { id: 'love', start: DRONES_AT.love, move: 3, words: 'love', color: letter([['我愛你', RED], ['Joane', PINK]]), dance: [['parade', 0.5, ['heart']], ['pops', 0.5, [PINK, RED, GOLD]]] },
+  { id: 'rise', start: DRONES_AT.rise, move: 5, words: 'meet', color: (u, v, ch, l, x, tag) => (tag === '總1' ? PINK : FIRST(u, v, ch, l, x, tag)), dance: [['comets', 1, [CYAN, PINK, GOLD]]] },
+  { id: 'step', start: DRONES_AT.step, move: 3.4, carry: '2026', words: 'step', color: letter([['踏入', GOLD], ['2026', WHITE]]), dance: [['warp', 1, [GOLD, WHITE, CYAN]]] },
+  { id: 'portal', start: DRONES_AT.portal, move: 2.4, shape: 'galaxy', dance: [['warp', 1, [VIOLET, CYAN, PINK]]] },
+  { id: 'year', start: DRONES_AT.year, move: 2.6, words: 'year27', solid: true, color: letter([]), dance: [['shock', 0.6, [GOLD, WHITE, PINK]], ['pops', 0.4, [GOLD, PINK, CYAN]]] },
+  { id: 'hello', start: DRONES_AT.hello, move: 3.6, carry: '2027', words: 'hello27', color: names, dance: [['ribbon', 0.55, [CYAN, PINK]], ['pops', 0.45, [GOLD, PINK, CYAN]]] },
+  { id: 'newyear', start: DRONES_AT.newyear, move: 3.4, carry: '2027', words: 'newyear', color: letter([['新年', RED], ['快樂', GOLD]]), dance: [['parade', 0.55, ['lantern', 'star']], ['pops', 0.45, [GOLD, RED, ORANGE]]] },
+  { id: 'everyyear', start: DRONES_AT.everyyear, move: 3.4, carry: '年', words: 'everyyear', color: letter([['年', GOLD], ['你', PINK], ['每一都', CYAN], ['同齊過', C(0x86b4ff)]]), dance: [['parade', 1, ['flower', 'sun', 'leaf', 'flake']]] }, // the four seasons
+  { id: 'withyou', start: DRONES_AT.withyou, move: 3.4, carry: '你', words: 'withyou', color: letter([['有你', PINK], ['真好', C(0xffb8d4)]]), dance: [['parade', 1, ['heart']]] },
+  { id: 'getwell', start: DRONES_AT.getwell, move: 3.4, carry: '好', words: 'getwell', color: letter([['♥', C(HEART)], ['快D', MINT], ['病好', C(0xb0ffdc)]]), dance: [['parade', 0.6, ['clover', 'heart']], ['ribbon', 0.4, [MINT, WHITE]]] },
+  { id: 'ferry', start: DRONES_AT.ferry, move: 3.4, carry: '♥', art: ferryArt, dance: [['parade', 0.45, ['gull', 'star']], ['comets', 0.55, [CYAN, GOLD]]] },
+  { id: 'couple', start: DRONES_AT.couple, move: 3.4, carry: '♥', art: coupleArt, fine: true, dance: [['parade', 0.6, ['star', 'heart']], ['comets', 0.4, [GOLD, PINK]]] },
+  { id: 'heart', start: DRONES_AT.heart, move: 3.2, carry: '♥', shape: 'heart', spin: 0.8, dance: [['ribbon', 1, [PINK, GOLD]]] },
+  { id: 'love', start: DRONES_AT.love, move: 3.2, carry: '♥', words: 'love', color: letter([['♥', C(HEART)], ['我愛你', RED], ['Joane', PINK]]), dance: [['parade', 0.5, ['heart']], ['pops', 0.5, [PINK, RED, GOLD]]] },
   { id: 'away', start: DRONES_AT.away, move: 4.5, shape: 'away', dance: [['off', 1]] },
 ];
 
@@ -43,17 +46,19 @@ export function sceneAt(t) {
 
 // All pictures fit in a box of w x h metres that faces the camera. rx, ry: the frame where the other drones dance.
 function layout(scene, w, h, wide) {
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), r = rng(scene.start * 10 + 3);
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), tag = new Array(N), r = rng(scene.start * 10 + 3);
   let used = 0, dot = 2, rx = w * 0.5, ry = h * 0.42, rows = []; // rows: the box of each line of letters. Dancing drones are dark there.
-  const put = (x, y, z, c, b = 1) => { if (used >= N) return; pos.set([x, y, z], used * 3); col.set([c.r * b, c.g * b, c.b * b], used * 3); used++; };
+  const put = (x, y, z, c, b = 1, name = '') => { if (used >= N) return; tag[used] = name; pos.set([x, y, z], used * 3); col.set([c.r * b, c.g * b, c.b * b], used * 3); used++; };
   const frame = (a, b) => { rx = Math.min(w * 0.55, Math.max(a / 2 + w * 0.05, w * 0.42)); ry = Math.min(h * (wide ? 0.6 : 0.56), Math.max(b / 2 + w * 0.09, h * 0.34)); };
   if (scene.words || scene.art) {
     const lines = scene.words && DRONE_WORDS[scene.words][wide ? 'wide' : 'tall'], a = scene.art ? scene.art() : blockCells(lines, 3, 0), n = a.cells.length;
     const pitch = Math.min(w / a.w, h / a.h, scene.fine ? 9 : w / 30), per = scene.fine ? 1 : n * 4 <= N ? 4 : n * 2 <= N ? 2 : 1;
     const off = per === 4 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : per === 2 ? [[-1, -1], [1, 1]] : [[0, 0]];
-    for (const deep of scene.solid ? [0, -1, 1] : [0]) for (const [x, y, q, ch] of a.cells) { // solid: three layers, so that the letters are thick when they turn
-      const c = scene.art ? C(q) : scene.color(x / a.w, y / a.h, ch, q, lines[q]), dark = c.r + c.g + c.b < 0.02;
-      for (const [i, j] of off) put((x + 0.5 - a.w / 2 + i * 0.25) * pitch, (a.h / 2 - y - 0.5 - j * 0.25) * pitch, deep * pitch * 0.9, c, dark ? 1 : (scene.art ? 0.55 : per === 4 ? 1 : 1.5) * (deep ? 0.42 : 1));
+    const box = {}, seen = {}; // the name and the middle of each letter: one letter has one colour
+    if (lines) { lines.forEach((l, y) => [...l].forEach((c, n) => { box[`${y},${n}`] = { tag: c + (seen[c] = (seen[c] ?? -1) + 1), x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }; })); for (const [x, y, q, , n] of a.cells) { const o = box[`${q},${n}`]; o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y); } }
+    for (const deep of scene.solid ? [0, -1, 1] : [0]) for (const [x, y, q, ch, n] of a.cells) { // solid: three layers, so that the letters are thick when they turn
+      const o = lines && box[`${q},${n}`], name = o ? o.tag : q === HEART ? '♥0' : '', c = scene.art ? C(q) : scene.color((o.x0 + o.x1) / 2 / a.w, (o.y0 + o.y1) / 2 / a.h, ch, q, lines[q], name), dark = c.r + c.g + c.b < 0.02;
+      for (const [i, j] of off) put((x + 0.5 - a.w / 2 + i * 0.25) * pitch, (a.h / 2 - y - 0.5 - j * 0.25) * pitch, deep * pitch * 0.9, c, dark ? 1 : (scene.art ? 0.55 : per === 4 ? 1 : 1.5) * (deep ? 0.42 : 1), name);
     }
     const edge = pitch * 0.9;
     for (const [x, y, q] of a.cells) { const i = scene.art ? 0 : q, X = (x + 0.5 - a.w / 2) * pitch, Y = (a.h / 2 - y - 0.5) * pitch, b = (rows[i] ||= [X, X, Y, Y]); b[0] = Math.min(b[0], X - edge); b[1] = Math.max(b[1], X + edge); b[2] = Math.min(b[2], Y - edge); b[3] = Math.max(b[3], Y + edge); }
@@ -64,7 +69,7 @@ function layout(scene, w, h, wide) {
       const a = i * 2.399963, q = i % 3 === 0 ? 1 : Math.sqrt(r());
       const hx = 16 * Math.sin(a) ** 3, hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
       const z = Math.sqrt(Math.max(0, 1 - q * q)) * 6.5 * (i % 2 ? 1 : -1);
-      put(hx * q * s, (hy * q + 2) * s, z * s, mix(RED, PINK, 0.5 + (hy * q) / 26), q > 0.98 ? 1.05 : 0.55);
+      put(hx * q * s, (hy * q + 2) * s, z * s, mix(RED, PINK, 0.5 + (hy * q) / 26), q > 0.98 ? 1.05 : 0.55, '♥0');
     }
     dot = s * 0.98; frame(34 * s, 32 * s);
   } else if (scene.shape === 'galaxy') { // six arms of light
@@ -78,26 +83,23 @@ function layout(scene, w, h, wide) {
     for (let i = 0; i < N; i++) { const a = r() * TAU, q = 1 + r() * 1.6; put(Math.cos(a) * w * q, h * (0.9 + r()), Math.sin(a) * w * 0.5, WHITE, 0); }
   }
   while (used < N) { const a = r() * TAU, q = 0.5 + r() * 0.5; put(Math.cos(a) * rx * q, Math.sin(a) * ry * q, (r() - 0.5) * 20, GOLD, 0); } // spare drones turn their light off
-  return { pos, col, dot, rx, ry, rows: rows.filter(Boolean) };
+  return { pos, col, tag, dot, rx, ry, rows: rows.filter(Boolean) };
 }
 
-// Give each drone its next place. Drones that already stand in the right place stay there.
-function match(prev, next) {
-  const out = { ...next, pos: new Float32Array(N * 3), col: new Float32Array(N * 3) };
-  const k = (p, i) => `${Math.round(p[i * 3] * 4)},${Math.round(p[i * 3 + 1] * 4)},${Math.round(p[i * 3 + 2])}`;
-  const at = new Map(); const lit = (o, i) => o.col[i * 3] + o.col[i * 3 + 1] + o.col[i * 3 + 2] > 0;
-  for (let i = 0; i < N; i++) if (lit(prev, i)) at.set(k(prev.pos, i), i);
-  const freeNext = [], taken = new Uint8Array(N);
-  const give = (from, to) => { for (let q = 0; q < 3; q++) { out.pos[from * 3 + q] = next.pos[to * 3 + q]; out.col[from * 3 + q] = next.col[to * 3 + q]; } taken[from] = 1; };
-  for (let j = 0; j < N; j++) {
-    const i = lit(next, j) ? at.get(k(next.pos, j)) : undefined;
-    if (i !== undefined && !taken[i]) give(i, j); else freeNext.push(j);
-  }
-  const freePrev = []; for (let i = 0; i < N; i++) if (!taken[i]) freePrev.push(i);
-  const sortKey = (o) => (i) => (lit(o, i) ? 0 : 1e6) + o.pos[i * 3] + o.pos[i * 3 + 1] * 0.13;
-  const a = sortKey(prev), b = sortKey(next);
-  freePrev.sort((x, y) => a(x) - a(y)); freeNext.sort((x, y) => b(x) - b(y));
-  freePrev.forEach((i, q) => give(i, freeNext[q]));
+// Names of letters: '2026' -> 20, 00, 21, 60 (letter + how many times it came before).
+const tagsOf = (text) => { const n = {}; return [...text].map((c) => c + (n[c] = (n[c] ?? -1) + 1)); };
+// Give each drone its next place. First the part that stays whole: each dot goes to the same dot of the same letter.
+function match(prev, next, carry) {
+  const out = { ...next, pos: new Float32Array(N * 3), col: new Float32Array(N * 3), tag: new Array(N), keep: new Float32Array(N) }, taken = new Uint8Array(N), done = new Uint8Array(N);
+  const lit = (o, i) => o.col[i * 3] + o.col[i * 3 + 1] + o.col[i * 3 + 2] > 0;
+  const give = (from, to) => { for (let q = 0; q < 3; q++) { out.pos[from * 3 + q] = next.pos[to * 3 + q]; out.col[from * 3 + q] = next.col[to * 3 + q]; } out.tag[from] = next.tag[to]; taken[from] = done[to] = 1; };
+  const part = (o, tag) => { const l = []; for (let i = 0; i < N; i++) if (o.tag[i] === tag) l.push(i); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const i of l) { x0 = Math.min(x0, o.pos[i * 3]); x1 = Math.max(x1, o.pos[i * 3]); y0 = Math.min(y0, o.pos[i * 3 + 1]); y1 = Math.max(y1, o.pos[i * 3 + 1]); }
+    return l.map((i) => ({ i, x: (o.pos[i * 3] - x0) / (x1 - x0 || 1), y: (o.pos[i * 3 + 1] - y0) / (y1 - y0 || 1), z: Math.abs(o.pos[i * 3 + 2]) * 1e-5 })); };
+  if (carry) { tagsOf(carry).forEach((t) => {
+    const from = part(prev, t), to = part(next, t); for (const q of to) { let best = null, m = 1e9; for (const p of from) if (!taken[p.i]) { const d = (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + p.z; if (d < m) { m = d; best = p; } } if (best) { give(best.i, q.i); out.keep[best.i] = 1; } } }); }
+  const freeNext = [], freePrev = []; for (let i = 0; i < N; i++) { if (!done[i]) freeNext.push(i); if (!taken[i]) freePrev.push(i); }
+  const sortKey = (o) => (i) => (lit(o, i) ? 0 : 1e6) + o.pos[i * 3] + o.pos[i * 3 + 1] * 0.13, a = sortKey(prev), b = sortKey(next);
+  freePrev.sort((x, y) => a(x) - a(y)); freeNext.sort((x, y) => b(x) - b(y)); freePrev.forEach((i, q) => give(i, freeNext[q]));
   return out;
 }
 
@@ -122,8 +124,8 @@ const DANCE = {
 const HEX = {}, hex = (h) => (HEX[h] ??= C(h));
 
 const VERT = `
-  attribute vec3 aB, cA, cB; attribute float seed;
-  uniform float uTime,uScale,uK,uAngA,uAngB,uSize,uOn,uSwirl,uBurst,uDark; uniform vec2 uFlyA,uFlyB; varying vec4 vC;
+  attribute vec3 aB, cA, cB; attribute float seed, keep; // keep: this drone belongs to the part that stays whole
+  uniform float uTime,uScale,uK,uAngA,uAngB,uSizeA,uSizeB,uOn,uWait,uSwirl,uBurst,uDark; uniform vec2 uFlyA,uFlyB,uRing; varying vec4 vC;
   vec3 ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
   vec3 fly(vec3 p,vec2 f){float a=f.x*(1.6-min(1.,length(p.xy)/130.)),c=cos(a),s=sin(a);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z)*f.y;} // turn round the middle, and grow or shrink
   void main(){
@@ -134,11 +136,20 @@ const VERT = `
     p+=arc*uSwirl*vec3(sin(seed*40.+k*3.),cos(seed*31.+k*4.)*.5,sin(seed*57.)*1.3);
     float q=seed*6.2832*37.; p+=uBurst*sin(3.14159*pow(k,.6))*(.35+fract(seed*91.7))*vec3(cos(q),sin(q),sin(q*3.)*.4);
     p+=.22*vec3(sin(uTime*1.3+seed*50.),cos(uTime*1.1+seed*70.),0.);
+    float glow=1.;
+    if(uWait>.5){
+      if(keep>.5){ k=smoothstep(.06,.60,uK); arc=0.; p=mix(a,b,k); p.z+=sin(3.14159*k)*26.; glow=1.+.6*sin(3.14159*k); }
+      else { // old letter -> ring -> new letter
+        float j=seed*.14, s1=smoothstep(j,.28+j,uK), s2=smoothstep(.46+j,.86+j,uK), qa=atan(a.y,a.x), dq=atan(b.y,b.x)-qa; dq-=6.28318*floor(dq/6.28318+.5);
+        float q=qa+dq*smoothstep(.15,.75,uK)+1.5*uK, w=.93+.2*fract(seed*91.7);
+        p=mix(mix(a,vec3(cos(q)*uRing.x*w,sin(q)*uRing.y*w,(fract(seed*57.3)-.5)*24.),s1),b,s2); k=s2; arc=0.; glow=1.-.5*s1*(1.-s2); }
+      p+=.22*vec3(sin(uTime*1.3+seed*50.),cos(uTime*1.1+seed*70.),0.);
+    }
     vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
     vec3 c=mix(cA,cB,k); c=mix(c,vec3(1.)*max(max(c.r,c.g),c.b),arc*.35);
-    c*=.9+.1*sin(uTime*3.+seed*90.);
+    c*=glow*(.9+.1*sin(uTime*3.+seed*90.));
     float lum=max(max(c.r,c.g),c.b);
-    vC=vec4(c*uOn*1.7,.88*uOn*mix(smoothstep(0.,.25,lum),smoothstep(0.,.0015,lum),uDark)); gl_PointSize=lum*uOn<(uDark>0.?.0004:.01)?0.:clamp(uSize*uScale/max(-v.z,1.),2.2,60.);
+    vC=vec4(c*uOn*1.7,.88*uOn*mix(smoothstep(0.,.25,lum),smoothstep(0.,.0015,lum),uDark)); gl_PointSize=lum*uOn<(uDark>0.?.0004:.01)?0.:clamp(mix(uSizeA,uSizeB,k)*uScale/max(-v.z,1.),2.2,60.);
   }`;
 // The middle of a dot covers what is behind it. So a drone can also be dark: this makes black eyes.
 const FRAG = `varying vec4 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.)discard;
@@ -147,7 +158,7 @@ const FRAG = `varying vec4 vC; void main(){ float d=length(gl_PointCoord-.5)*2.;
 function points(n, uniforms, r) {
   const g = new THREE.BufferGeometry(), seed = new Float32Array(n); for (let i = 0; i < n; i++) seed[i] = r();
   for (const a of ['position', 'aB', 'cA', 'cB']) { const b = new THREE.BufferAttribute(new Float32Array(n * 3), 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, b); }
-  g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+  g.setAttribute('seed', new THREE.BufferAttribute(seed, 1)); g.setAttribute('keep', new THREE.BufferAttribute(new Float32Array(n), 1));
   const p = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, vertexShader: VERT, fragmentShader: FRAG,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }));
   p.frustumCulled = false; p.renderOrder = 6; p.layers.enable(1); return p;
@@ -156,8 +167,8 @@ function points(n, uniforms, r) {
 export class Drones {
   constructor(uniforms) {
     const v = (value) => ({ value }), r = rng(99);
-    this.u = { uDark: v(0), uTime: uniforms.uTime, uScale: uniforms.uScale, uK: v(0), uAngA: v(0), uAngB: v(0), uSize: v(2), uOn: v(0), uSwirl: v(40), uBurst: v(0), uFlyA: v(new THREE.Vector2(0, 1)), uFlyB: v(new THREE.Vector2(0, 1)) };
-    this.d = { ...this.u, uDark: v(0), uAngA: v(0), uAngB: v(0), uSize: v(2), uSwirl: v(20), uBurst: v(0), uFlyA: v(new THREE.Vector2(0, 1)), uFlyB: v(new THREE.Vector2(0, 1)) };
+    this.u = { uDark: v(0), uWait: v(0), uRing: v(new THREE.Vector2(1, 1)), uTime: uniforms.uTime, uScale: uniforms.uScale, uK: v(0), uAngA: v(0), uAngB: v(0), uSizeA: v(2), uSizeB: v(2), uOn: v(0), uSwirl: v(40), uBurst: v(0), uFlyA: v(new THREE.Vector2(0, 1)), uFlyB: v(new THREE.Vector2(0, 1)) };
+    this.d = { ...this.u, uDark: v(0), uWait: v(0), uAngA: v(0), uAngB: v(0), uSizeA: v(2), uSizeB: v(2), uSwirl: v(20), uBurst: v(0), uFlyA: v(new THREE.Vector2(0, 1)), uFlyB: v(new THREE.Vector2(0, 1)) };
     this.points = points(N, this.u, r); this.dance = points(M, this.d, r);
     this.group = new THREE.Group(); this.group.add(this.points, this.dance); this.cur = -9;
   }
@@ -165,11 +176,11 @@ export class Drones {
   resize(w, h, wide) {
     if (this.w === w && this.h === h && this.wide === wide) return;
     Object.assign(this, { w, h, wide });
-    const grid = { pos: new Float32Array(N * 3), col: new Float32Array(N * 3), dot: w / 60, rx: w * 0.5, ry: h * 0.5, rows: [] };
+    const grid = { pos: new Float32Array(N * 3), col: new Float32Array(N * 3), tag: new Array(N), dot: w / 60, rx: w * 0.5, ry: h * 0.5, rows: [] };
     const cols = 60; // start: neat rows just over the water
     for (let i = 0; i < N; i++) { grid.pos.set([((i % cols) / (cols - 1) - 0.5) * w * 1.1, -h * 1.05, (Math.floor(i / cols) - 20) * 3.2], i * 3); grid.col.set([0.25, 0.4, 0.6], i * 3); }
     this.plan = [grid];
-    for (const s of SCENES) this.plan.push(match(this.plan[this.plan.length - 1], layout(s, w, h, wide)));
+    for (const s of SCENES) this.plan.push(match(this.plan[this.plan.length - 1], layout(s, w, h, wide), s.carry));
     this.cur = -9;
   }
   // The portal turns faster and faster, then falls into one point.
@@ -190,15 +201,16 @@ export class Drones {
     const s = SCENES[i], x = t - s.start, a = this.plan[i], b = this.plan[i + 1], u = this.u;
     if (i !== this.cur) {
       const g = this.points.geometry.attributes;
-      g.position.copyArray(a.pos); g.aB.copyArray(b.pos); g.cA.copyArray(a.col); g.cB.copyArray(b.col);
-      for (const n of ['position', 'aB', 'cA', 'cB']) g[n].needsUpdate = true;
+      g.position.copyArray(a.pos); g.aB.copyArray(b.pos); g.cA.copyArray(a.col); g.cB.copyArray(b.col); g.keep.copyArray(b.keep);
+      for (const n of ['position', 'aB', 'cA', 'cB', 'keep']) g[n].needsUpdate = true;
       this.cur = i;
     }
     if (k < 1) this.dancers(0, i - 1, t); this.dancers(1, i, t);
     const ang = (q) => (q && q.spin ? Math.sin((t - q.start) * 1.1) * q.spin : q && q.id === 'year' ? -TAU * (1 - smooth(0.2, 4.2, t - q.start)) : Math.sin(t * 0.5) * 0.07);
     u.uK.value = k; u.uAngA.value = ang(SCENES[i - 1]); u.uAngB.value = ang(s);
-    u.uFlyA.value.set(...this.fly(SCENES[i - 1], t)); u.uFlyB.value.set(...this.fly(s, t));
-    u.uSize.value = a.dot + (b.dot - a.dot) * k; this.d.uSize.value = this.w / (this.wide ? 60 : 46);
+    u.uFlyA.value.set(...this.fly(SCENES[i - 1], t)); if (s.id === 'portal') u.uFlyA.value.set(this.fly(s, t)[0], 1); // the letters turn with the gate u.uFlyB.value.set(...this.fly(s, t));
+    u.uSizeA.value = a.dot; u.uSizeB.value = b.dot; this.d.uSizeA.value = this.d.uSizeB.value = this.w / (this.wide ? 60 : 46);
+    u.uWait.value = s.carry ? 1 : 0; u.uRing.value.set((a.rx + b.rx) / 2, (a.ry + b.ry) / 2);
     u.uDark.value = s.id === 'couple' ? smooth(0.6, 1, k) : SCENES[i - 1]?.id === 'couple' ? 1 - smooth(0, 0.25, k) : 0; // black drones: only for the eyes
     u.uSwirl.value = s.id === 'rise' ? this.w * 0.05 : s.id === 'year' ? 0 : this.w * 0.1; u.uBurst.value = s.id === 'year' ? this.w * 0.62 : 0;
     u.uOn.value = clamp((t - T.drones) / 1.5) * (1 + (s.id === 'portal' ? 0.5 * smooth(3.6, 5.4, x) : s.id === 'year' ? 0.9 * Math.exp(-x * 1.6) : 0));

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LEAD, MIDNIGHT, T, DRONES_AT, canStart, clockText, countDigit, crossing, makeT0, phase, showTime, validT0 } from '../src/timeline.js';
+import { DRONE_WORDS } from '../src/words.js';
+import { SCENES } from '../src/world/drones.js';
+import { AFTER, BEFORE, SHOWS } from '../src/world/ledshows.js';
 import { BERTH, PIER7, pierPoint, route } from '../src/world/route.js';
 const at = (s) => MIDNIGHT + s * 1000;
 describe('show time', () => {
@@ -26,4 +29,6 @@ describe('show time', () => {
   it('the drone pictures come one after the other, before the fireworks', () => { const a = Object.values(DRONES_AT); expect([...a].sort((x, y) => x - y)).toEqual(a); expect(a.at(-1)).toBeLessThan(T.fireworks); });
   it('the boat stops beside the pier, in line with it', () => { const r = route(T.dock), [x, z] = pierPoint(BERTH.x, BERTH.z); expect(Math.hypot(r.x - x, r.z - z)).toBeLessThan(0.1); expect(r.yaw * 180 / Math.PI).toBeCloseTo(-(PIER7.deg + 90), 1); let p = route(-60); for (let t = -60; t < 200; t += 0.5) { const q = route(t); expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeLessThan(2.6); p = q; } });
   it('clock text', () => { expect(clockText(7199000)).toBe('01:59:59'); expect(phase(5)).toBe('welcome'); });
+  it('the word that stays whole is in this drone picture and in the one before it', () => { SCENES.forEach((s, i) => { if (!s.carry) return; for (const q of [SCENES[i - 1], s]) if (q.words) for (const wide of ['tall', 'wide']) expect(DRONE_WORDS[q.words][wide].join('')).toContain(s.carry); }); });
+  it('the building screens have 10 shows or more, before and after midnight', () => { for (const l of [AFTER, BEFORE]) { expect(new Set(l).size).toBeGreaterThanOrEqual(10); l.forEach((n) => expect(SHOWS[n]).toBeTypeOf('function')); } });
 });

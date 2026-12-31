@@ -4,7 +4,7 @@ import { clamp } from './util.js';
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0, 0);
 export const T = { depart: -54, count: -10, zero: 0, drones: 9, fireworks: 114.5, finale: 154.5, dock: 188, end: 203 };
 // When the drones begin to move into each picture. The sound uses the same times.
-export const DRONES_AT = { rise: 9, step: 19, portal: 24.5, year: 30, hello: 37, newyear: 45, heart: 54, withyou: 62, couple: 69.5, everyyear: 78, getwell: 86.5, ferry: 94, love: 101.5, away: 111.5 };
+export const DRONES_AT = { rise: 9, step: 18.5, portal: 24.5, year: 30, hello: 36.5, newyear: 45, everyyear: 53, withyou: 61.5, getwell: 69, ferry: 77.5, couple: 85.5, heart: 94, love: 101.5, away: 111.5 };
 export const LEAD = 3; // seconds from "start" to the first move, so that both phones get the message
 
 const live = (now) => (now - MIDNIGHT) / 1000;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Voxels } from '../voxel.js';
 import { clamp, mod, rng, smooth } from '../util.js';
-import { T } from '../timeline.js';
+import { DRONES_AT, T } from '../timeline.js';
 
 const S = 0.072; // one block of a person, in metres
 const mesh = (v, mat, origin) => { const m = new THREE.Mesh(v.geometry(S, origin, 0.035), mat); return m; };
@@ -111,7 +111,7 @@ export class Couple {
     const close = smooth(-40, -30, t);                    // they move together
     const look = smooth(T0, T0 + 3, t) * (1 - smooth(T.fireworks - 4, T.fireworks - 1, t) * 0.25); // look up at the drones
     const cheer = pulse(t, -0.2, 7) + pulse(t, 30.4, 35) + pulse(t, T.finale + 1, T.dock - 16);
-    const glance = pulse(t, -23, -18) + pulse(t, 5, 9) + pulse(t, 67, 75) + pulse(t, 99, 107) + pulse(t, T.dock + 3, 1e6);
+    const glance = pulse(t, -23, -18) + pulse(t, 5, 9) + pulse(t, DRONES_AT.couple + 1, DRONES_AT.heart) + pulse(t, DRONES_AT.love + 1, DRONES_AT.away - 2) + pulse(t, T.dock + 3, 1e6);
     const room = 0.06 * clamp(glance); n.g.position.x = 0.62 - close * 0.13 + room; j.g.position.x = -0.58 + close * 0.13 - room; // room: the heads do not touch when they turn
     n.g.rotation.z = sway * 0.5 + close * 0.02; j.g.rotation.z = sway * 0.5 - close * 0.03;
     const blink = (o) => mod(t + o, 4.3) < 0.13, joy = pulse(t, 0.2, 7) + pulse(t, 30.4, 35) + pulse(t, T.finale + 1, T.dock - 16);

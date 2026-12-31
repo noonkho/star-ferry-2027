@@ -1,6 +1,7 @@
 // Pictures for the drones, made from small blocks. y goes down.
 
 // Noon and Joanne hand in hand. Clothes: open black shirt, dark red T-shirt, blue jeans / dark grey cardigan, white shirt, long black skirt.
+export const HEART = 0xff2f62; // drones with this colour are the heart that goes from picture to picture
 export function coupleArt() {
   const W = 64, H = 58, g = Array.from({ length: H }, () => new Array(W).fill(null));
   const put = (x, y, c) => { if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = c; }, box = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) put(i, j, typeof c === 'function' ? c(i, j) : c); };
@@ -33,7 +34,9 @@ export function coupleArt() {
 
 const FERRY = { pal: { w: 0xfff6e4, g: 0x2ee08a, y: 0xffc35a, r: 0xff4a55, b: 0x3fa9ff, c: 0x8fe0ff, k: 0x8ea0c8 }, rows: [
   '.................kkkk..................', '.................wwww..................', '........gggggg...wrrw......gggggg......', '........wyyyyw...wwww......wyyyyw......', '........wyyyyw...wwww......wyyyyw......', '....wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...', '....wyywyywyywyywyywyywyywyywyywyyww...', '....wyywyywyywyywyywyywyywyywyywyyww...', '...wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..', '..ggyyggyyggyyggyyggyyggyyggyyggyygggg.', '.ggggggggggggggggggggggggggggggggggggg.', '..wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..', '...ggggggggggggggggggggggggggggggggg...', '....ggggggggggggggggggggggggggggggg....', 'bb...bbbb....bbbb....bbbb....bbbb...bbb', '..ccc....cccc....cccc....cccc....ccc...'] };
-export function ferryArt() { const cells = []; FERRY.rows.forEach((row, y) => [...row].forEach((q, x) => { if (FERRY.pal[q]) cells.push([x, y, FERRY.pal[q]]); })); return { cells, w: 39, h: 16 }; }
+// the heart of 快D病好 goes up from the funnel
+export function ferryArt() { const cells = [], F = 8; ['.hh.hh.', 'hhhhhhh', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'].forEach((row, y) => [...row].forEach((q, x) => { if (q === 'h') cells.push([x + 15, y, HEART]); }));
+  FERRY.rows.forEach((row, y) => [...row].forEach((q, x) => { if (FERRY.pal[q]) cells.push([x, y + F, FERRY.pal[q]]); })); return { cells, w: 39, h: 16 + F }; }
 
 // Small pictures that fly round the words.
 const S = (rows, pal) => { const c = []; const w = rows[0].length, h = rows.length; rows.forEach((r, y) => [...r].forEach((q, x) => { if (pal[q]) c.push([x - (w - 1) / 2, (h - 1) / 2 - y, pal[q]]); })); return c; };

@@ -66,7 +66,7 @@ export class World {
     this.key.color.setRGB(1 + u.uFlash.value.r, 0.72 + u.uFlash.value.g * 0.9, 0.42 + u.uFlash.value.b); this.key.intensity = 14 + 22 * m;
     this.key.position.z = lerp(1.6, me === 'noon' ? -2.6 : 2.6, this.rig.peek); this.key.position.y = DECK_Y + 3.4 - this.rig.peek; this.hemi.intensity = 1.25 + m * 2.2 + this.rig.peek * 0.7;
     this.drones.group.position.copy(p).addScaledVector(DIR, 285).setY(this.wide ? 200 : 216); this.drones.group.lookAt(p.x, 9, p.z); this.drones.update(t);
-    this.signs.update(t, 1 - 0.85 * words); u.uWords.value = words;
+    this.signs.update(t, 1 - 0.5 * words, this.camera); u.uWords.value = words;
     this.fw.show.position.copy(p).sub(this.fwFrom).setY(0).multiplyScalar(t > T.drones + 60 ? 1 : 0); // the fireworks stay in front of you while the boat moves
     this.berth.update(t); this.rig.update(t, dt, this.ship, hold); this.sky.position.copy(this.camera.position).setY(0);
     this.water.u.uShip.value.set(p.x, p.z, at.dir[0], at.dir[1]); this.water.u.uWake.value = smooth(T.depart, T.depart + 14, t) * (1 - smooth(T.dock - 14, T.dock + 2, t));
