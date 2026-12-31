@@ -1,6 +1,7 @@
 import { City, ST } from './city.js';
 import { geo, coastZ, ground, inside, KOWLOON, WEST_KOWLOON, COAST } from './map.js';
 import { rng, lerp } from '../util.js';
+import { route } from './route.js';
 
 const WARM = 0xffd29a, COOL = 0xcfe4ff, WHITE = 0xf4f7ff, RED = 0xff2f3f, GREEN = 0x2fff8a, GOLD = 0xffb63c, CYAN = 0x3fd8ff, MAG = 0xff3fa8;
 const D = 14; // the city grid turns 14 degrees from east-west along the Central shore
@@ -36,7 +37,6 @@ export function buildSkyline(uniforms, glow) {
     for (let s = 0; s < 4; s++) for (let i = -2; i <= 2; i++) { const X = [i * 6, 16, i * 6, -16][s], Z = [16, i * 6, -16, i * 6][s]; c.bar([X, 180, Z], [X * 0.88, 210 - Math.abs(i) * 4, Z * 0.88], 0.9, WHITE); }
   }
   put(22.28590, 114.15815, 24, 70); c.box(0, 6, 150, 60, 0, 22, { col: 0x8c93a5, lit: WARM, st: ST.bands, on: 0.85, cell: 7 }); // IFC mall
-  sign('mall', 20, 12, -25, 84, 13);
   for (const [la, lo, h, w] of [[22.28632, 114.15709, 205, 66], [22.28662, 114.15663, 165, 52]]) { // Four Seasons
     put(la, lo, 15, 40); c.box(0, 0, w, 24, 0, h, { col: 0x6d7f95, lit: WARM, st: ST.windows, cell: 4, on: 0.6 }); c.box(0, 0, w + 1, 25, h - 5, h, { col: 0xffffff, lit: GOLD, st: ST.glow, power: 0.8 });
   }
@@ -78,15 +78,22 @@ export function buildSkyline(uniforms, glow) {
   put(22.28130, 114.16183, 16, 32); c.box(0, 0, 42, 41, 0, 172, { col: 0x8d9db2, lit: COOL, st: ST.windows, cell: 3.8, on: 0.55 }); c.box(0, 0, 30, 34, 172, 185, { lit: RED, st: ST.glow, power: 0.7 }); sign('aia', 0, 138, -20.9, 34, 52); // AIA Central
   put(22.28225, 114.16150, 15, 50); c.box(30, 0, 70, 34, 0, 18, { col: 0xd5d6d0, lit: WARM, st: ST.bands, on: 0.8 }); c.box(-56, 6, 34, 21, 0, 58, { col: 0xcfd0cb, lit: WARM, st: ST.windows, on: 0.5 }); // City Hall
   put(22.27840, 114.16078, 45, 40); c.box(-10, 0, 26, 36, 0, 206, { col: 0x78869a, lit: COOL, st: ST.bands, on: 0.5 }); c.box(14, 6, 24, 30, 0, 168, { col: 0x78869a, lit: COOL, st: ST.bands, on: 0.5 }); // Three Garden Road
-  { // The Center, 346 m: star floor plan with rainbow light bars
-    put(22.28461, 114.15473, 10, 38); const star = []; for (let i = 0; i < 16; i++) { const a = -(i / 16) * Math.PI * 2, r = i % 2 ? 21 : 27; star.push([Math.cos(a) * r, Math.sin(a) * r]); }
-    c.prism(star, 0, 292, { col: 0x3a4152, lit: 0xffffff, st: ST.rainbow, cell: 4, power: 0.62, seed: 0.1 });
-    c.round(0, 0, 17, 17, 8, 292, 304, { lit: 0xffffff, st: ST.rainbow, power: 1, seed: 0.1 }); c.round(0, 0, 9, 9, 8, 304, 316, { lit: 0xffffff, st: ST.rainbow, seed: 0.1 }); c.bar([0, 316, 0], [0, 346, 0], 1, WHITE); beacon(0, 347, 0);
+  { // The Center, 346 m: dark blue glass, light blue lines on the corners, a stepped crown and a mast
+    put(22.28461, 114.15473, 10, 38); const ICE = 0x8fd4ff, star = []; for (let i = 0; i < 16; i++) { const a = -(i / 16) * Math.PI * 2, r = i % 2 ? 21 : 27; star.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    c.prism(star, 0, 292, { col: 0x33435c, lit: 0xbfe0ff, st: ST.windows, cell: 3.4, on: 0.4 });
+    for (let i = 0; i < 16; i++) { const [x, z] = star[i], k = 1.01; c.bar([x * k, i % 2 ? 214 : 150, z * k], [x * k, i % 2 ? 286 : 268, z * k], i % 2 ? 0.55 : 0.8, ICE, { power: 0.95 }); }
+    for (const [r, a, b] of [[25, 290, 293], [19, 300, 302.6], [12, 309, 311.4]]) c.round(0, 0, r, r, 16, a, b, { lit: ICE, st: ST.glow, power: 1.15 });
+    c.round(0, 0, 20, 20, 12, 292, 300, { col: 0x33435c, lit: ICE, st: ST.bands, on: 0.6 }); c.round(0, 0, 13, 13, 12, 300, 309, { col: 0x33435c, lit: ICE, st: ST.bands, on: 0.7 }); c.round(0, 0, 6, 6, 8, 309, 319, { lit: 0xdff2ff, st: ST.glow, power: 0.8 });
+    c.bar([0, 318, 0], [0, 346, 0], 0.9, 0xdff2ff, { power: 1.2 }); beacon(0, 347, 0);
   }
 
   // ---------- SHEUNG WAN ----------
   put(22.28560, 114.15286, 17, 40); c.round(0, 0, 23, 21, 12, 0, 214, { col: 0x6f8797, lit: COOL, st: ST.bands, on: 0.5 }); c.round(0, 0, 21, 19, 12, 214, 228, { lit: 0x4fffb0, st: ST.glow, power: 0.9 }); // Cosco Tower
-  for (const lo of [114.15106, 114.15260]) { put(lo === 114.15106 ? 22.28807 : 22.28774, lo, 15, 36); c.box(0, 0, 38, 34, 0, 150, { col: 0x5a3b40, lit: WARM, st: ST.windows, cell: 3.8, on: 0.5 }); for (const x of [-19.4, 19.4]) for (const z of [-17.4, 17.4]) c.bar([x, 18, z], [x, 154, z], 1.5, RED); for (const y of [20, 62, 108, 153]) c.bar([-19.4, y, -17.4], [19.4, y, -17.4], 1.4, RED).bar([19.4, y, -17.4], [19.4, y, 17.4], 1.4, RED); } // Shun Tak Centre
+  for (const [la, lo, west] of [[22.28807, 114.15106, true], [22.28774, 114.15260, false]]) { // Shun Tak Centre: two dark glass towers, a red light sign on the west one, a white one on the east one
+    put(la, lo, 15, 36); c.box(0, 0, 38, 34, 0, 150, { col: 0x5b4a52, lit: 0xffd9b8, st: ST.windows, cell: 3.2, on: 0.4 }); for (const y of [58, 104]) c.box(0, 0, 38.5, 34.5, y, y + 2.4, { lit: 0xb84a52, st: ST.glow, power: 0.42 });
+    c.box(0, 0, 38.6, 34.6, 146, 150, { col: 0x4a3c44, lit: 0xffe6d0, st: ST.bands, on: 0.9 }); c.box(0, 0, 30, 26, 150, 154, { col: 0x3a3038 });
+    c.box(0, -14, west ? 27 : 24, 2, 154, west ? 163 : 161, { lit: west ? 0xff2436 : 0xe4ecff, st: ST.glow, power: west ? 1.7 : 1.35 }); if (!west) c.round(16, -14, 3, 3, 10, 154.5, 161, { lit: 0xffc53a, st: ST.glow, power: 1.4 });
+  }
   put(22.28815, 114.15190, 15, 60); c.box(0, 0, 130, 40, 0, 18, { col: 0x8a5a58, lit: WARM, st: ST.bands, on: 0.9 });
 
   // ---------- ADMIRALTY ----------
@@ -138,16 +145,17 @@ export function buildSkyline(uniforms, glow) {
 
   // ---------- WATERFRONT ----------
   for (const [la, lo] of [[22.28816, 114.15753], [22.28792, 114.15845], [22.28768, 114.15938], [22.28739, 114.16030], [22.28707, 114.16120], [22.28672, 114.16208]]) { // Central Piers
-    const [x, z] = geo(la, lo), seven = la === 22.28707 || la === 22.28672; put(la, lo, 22, 40, 0); const o = { col: seven ? 0xf2ead2 : 0xd8dde0, lit: WARM, st: ST.bands, cell: 4, on: 0.95, roof: seven ? 0x2e7a5c : 0x8fa4a8 };
+    const [x, z] = geo(la, lo), seven = la === 22.28707 || la === 22.28672; put(la, lo, 22, 40, 0); const o = { col: seven ? 0xf2ead2 : 0xd8dde0, lit: 0xe0aa70, power: 0.72, st: ST.bands, cell: 4, on: 0.95, roof: seven ? 0x2e7a5c : 0x8fa4a8 };
     c.box(0, 0, 26, 92, 0, 3, { col: 0x5c6068 }); c.box(0, 4, 22, 78, 3, 8.4, o); c.box(0, 4, 23, 80, 8.4, 9.6, { col: 0xffffff, lit: 0xfff0d0, st: ST.glow, power: 0.5 }); c.box(0, 4, 20, 74, 9.6, 14, o); c.box(0, 4, 24, 80, 14, 16.4, { col: seven ? 0x2e7a5c : 0x8898a0, roof: seven ? 0x3c9471 : 0xaebcc4 });
     if (la === 22.28707) { // pier 7 clock tower and name
       c.box(0, -32, 8, 8, 14, 30, { col: 0xf6efda, lit: WARM, st: ST.solid }); c.box(0, -32, 9.4, 9.4, 30, 31.4, { col: 0xffffff }); c.box(0, -32, 7.4, 7.4, 31.4, 36, { col: 0xf6efda }); c.prism([[-5, -37], [-5, -27], [5, -27], [5, -37]], 36, [36, 36, 36, 36], {}); c.bar([0, 36, -32], [0, 43, -32], 0.5, GOLD);
-      sign('clock', 0, 26, -36.3, 6, 6); sign('pier', 0, 12, -36.2, 20, 5.2);
-      glow.string(c.p(-12, 16, -36), c.p(12, 16, -36), 0.6, 14, [GOLD, RED, GREEN], 2.2);
+      sign('clock', 0, 26, -36.3, 6, 6); sign('clock', 4.2, 26, -32, 6, 6, 90); sign('clock', -4.2, 26, -32, 6, 6, 270); c.box(0, -32, 8.3, 8.3, 20.5, 21.3, { col: 0x2e7a5c }); c.box(0, -32, 8.3, 8.3, 29.2, 30, { col: 0x2e7a5c }); sign('pier', 0, 12, -36.2, 20, 5.2);
+      glow.string(c.p(-12, 16, -36), c.p(10, 16, -36), 0.6, 13, [GOLD, RED, GREEN], 2.2);
     }
   }
   { // Observation wheel, 60 m
-    put(22.28533, 114.16177, D, 40); const R = 27, n = 42; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2; c.bar([Math.cos(a) * R, 33 + Math.sin(a) * R, 0], [Math.cos(b) * R, 33 + Math.sin(b) * R, 0], 0.6, 0xe9f2ff, { st: ST.party, power: 1.2 }); if (i % 3 === 0) c.bar([0, 33, 0], [Math.cos(a) * R, 33 + Math.sin(a) * R, 0], 0.22, 0x9fb8e8, { power: 0.6 }).box(Math.cos(a) * (R + 1.6), 0, 2.6, 2.6, 31.7 + Math.sin(a) * (R + 1.6), 34.4 + Math.sin(a) * (R + 1.6), { lit: 0xffe6b8, st: ST.glow, power: 0.9 }); }
+    put(22.28533, 114.16177, D, 40); const R = 27, n = 42; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2; c.bar([Math.cos(a) * R, 33 + Math.sin(a) * R, 0], [Math.cos(b) * R, 33 + Math.sin(b) * R, 0], 0.75, 0xff2a3c, { power: 1.5 }); if (i % 3 === 0) c.bar([0, 33, 0], [Math.cos(a) * R, 33 + Math.sin(a) * R, 0], 0.22, 0xff8a94, { power: 0.7 }).box(Math.cos(a) * (R + 1.6), 0, 2.6, 2.6, 31.7 + Math.sin(a) * (R + 1.6), 34.4 + Math.sin(a) * (R + 1.6), { lit: 0xffe6b8, st: ST.glow, power: 0.9 }); }
+    c.box(0, 0, 5, 3, 30.5, 35.5, { lit: 0xffffff, st: ST.glow, power: 2 }); glow.add(...c.p(0, 33, -3), 0xf4f8ff, 15, 0);
     for (const s of [-1, 1]) c.bar([s * 13, 0, 5], [0, 33, 1], 0.9, WHITE, { power: 0.8 }).bar([s * 13, 0, -5], [0, 33, -1], 0.9, WHITE, { power: 0.8 });
   }
   { // Giant Christmas tree on the Central shore
@@ -183,6 +191,8 @@ export function buildSkyline(uniforms, glow) {
     sign('tst', 0, 17.8, 36, 15, 5, 180);
   }
 
+  for (let i = 0; i < 9; i++) { const k = 0.58 + i * 0.045; keep.push([...geo(22.2921 - 0.01195 * k, 114.1702 - 0.0108 * k), 44]); } // open ground from the shore to HSBC: you can see it from Tsim Sha Tsui
+  { const h = geo(22.28015, 114.1594), a = route(-6); for (let i = 0; i < 9; i++) { const k = 0.6 + i * 0.043; keep.push([a.x + (h[0] - a.x) * k, a.z + (h[1] - a.z) * k, 40]); } } // and you can see it from the boat in the countdown
   fill(c, signs, air); shores(c, glow);
   for (const p of air) glow.add(...p, 0xff2a2a, 9, 2);
   return { mesh: c.build(uniforms), signs };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Voxels } from '../voxel.js';
-import { mod, rng, smooth } from '../util.js';
+import { clamp, mod, rng, smooth } from '../util.js';
+import { T } from '../timeline.js';
 
 const S = 0.072; // one block of a person, in metres
 const mesh = (v, mat, origin) => { const m = new THREE.Mesh(v.geometry(S, origin, 0.035), mat); return m; };
@@ -59,34 +60,32 @@ function person(mat, who) {
   const g = new THREE.Group(), body = new THREE.Group(), n = who === 'noon';
   const legH = n ? 7 : 6, bodyH = n ? 8 : 7, w = n ? 8 : 7;
   const legs = new Voxels();
-  if (n) {
-    legs.box(-4, 1, -2, 4, 6, 4, 0x3d5a8a).box(0, 1, -2, 4, 6, 4, 0x36517f).box(-4, 0, -2, 3, 1, 5, 0xf2f2ee).box(1, 0, -2, 3, 1, 5, 0xf2f2ee);
-    legs.cut(-1, 1, 1, 2, 5, 1).cut(-1, 1, -2, 2, 5, 1);
-  } else {
-    legs.box(-4, 1, -3, 8, 3, 6, 0x3a3a4c).box(-3, 4, -2, 7, 2, 5, 0x40405a).box(-3, 0, -1, 2, 1, 4, 0x5a3626).box(1, 0, -1, 2, 1, 4, 0x5a3626);
-    for (let x = -4; x < 4; x += 2) legs.box(x, 1, 2, 1, 3, 1, 0x4a4a60);
+  if (n) { // blue jeans, white shoes
+    legs.box(-4, 1, -2, 4, 6, 4, 0x3f66a6).box(0, 1, -2, 4, 6, 4, 0x385d9a).box(-4, 0, -2, 3, 1, 5, 0xf2f2ee).box(1, 0, -2, 3, 1, 5, 0xf2f2ee);
+    for (const x of [-3, 2]) legs.box(x, 2, 1, 1, 4, 1, 0x5a82c4); legs.cut(-1, 1, 1, 2, 5, 1).cut(-1, 1, -2, 2, 5, 1);
+  } else { // long black skirt, brown shoes
+    legs.box(-4, 1, -3, 8, 4, 6, 0x23242e).box(-3, 5, -2, 7, 1, 5, 0x2b2c38).box(-3, 0, -1, 2, 1, 4, 0x5a3626).box(1, 0, -1, 2, 1, 4, 0x5a3626);
+    for (let x = -4; x < 4; x += 2) legs.box(x, 1, 2, 1, 4, 1, 0x343645).box(x, 1, -3, 1, 4, 1, 0x343645);
   }
   g.add(mesh(legs, mat, [0, 0, 0]));
   const b = new Voxels(), x0 = n ? -4 : -3;
-  if (n) {
-    b.box(x0, 0, -3, w, bodyH, 6, 0x3b3f50).box(-1, 0, 2, 2, bodyH, 1, 0x7c1f2c);
-    b.box(-4, 7, 2, 3, 1, 1, 0x50566c).box(1, 7, 2, 3, 1, 1, 0x50566c).box(1, 4, 3, 2, 2, 1, 0x474c60).box(-3, 4, 3, 2, 2, 1, 0x474c60).set(2, 5, 3, 0xd8d8e0);
-    b.box(-4, 0, -3, 8, 1, 1, 0x30333f);
-  } else {
+  if (n) { // open black shirt with two pockets, dark red T-shirt
+    b.box(x0, 0, -3, w, bodyH, 6, 0x2a2b33).box(-2, 0, 2, 4, bodyH, 1, 0x8c1c30).box(-1, 7, 2, 2, 1, 1, 0xf3c199);
+    for (const x of [-3, 2]) b.box(x, 0, 2, 1, bodyH, 1, 0x3a3c47); b.box(-4, 7, 2, 2, 1, 1, 0x474a57).box(2, 7, 2, 2, 1, 1, 0x474a57);
+    b.set(-4, 4, 2, 0x4a4d5b).set(3, 4, 2, 0x4a4d5b).set(-4, 5, 2, 0x5b5f70).set(3, 5, 2, 0x5b5f70).set(-3, 2, 2, 0xb8bac4).box(-4, 0, -3, 8, 1, 1, 0x363843).box(-4, 6, -3, 8, 1, 1, 0x3b3e4a);
+  } else { // open dark grey cardigan, white shirt
     const r = rng(8);
-    for (let x = x0; x < x0 + w; x++) for (let y = 0; y < bodyH; y++) for (let z = -3; z < 3; z++) b.set(x, y, z, (x + y) % 2 ? 0x848b99 : r() < 0.5 ? 0x747b89 : 0x7a8190);
-    b.box(-1, 0, 2, 3, bodyH, 1, 0xfaf6ee).set(0, 2, 2, 0xd8d0c0).set(0, 4, 2, 0xd8d0c0);
-    const plaid = (i) => (i % 5 === 0 ? 0x1f1a1a : i % 5 === 2 ? 0xb8302f : i % 5 === 3 ? 0xf3e6cf : 0xcfa671);
-    for (let x = -4; x < 5; x++) for (let z = -4; z < 4; z++) if (x === -4 || x === 4 || z === -4 || z === 3) for (let y = 5; y < 8; y++) b.set(x, y, z, plaid(x + z + y * 2 + 40));
-    for (let y = 0; y < 6; y++) for (let x = 2; x < 4; x++) b.set(x, y, 3, plaid(y * 1 + x + 20)); // scarf tail
+    for (let x = x0; x < x0 + w; x++) for (let y = 0; y < bodyH; y++) for (let z = -3; z < 3; z++) b.set(x, y, z, y === 0 ? 0x666b75 : (x + y) % 2 ? 0x5b606a : r() < 0.5 ? 0x4c515b : 0x535862);
+    b.box(-1, 0, 2, 3, bodyH, 1, 0xfaf6ee).set(0, 2, 2, 0xd8d0c0).set(0, 4, 2, 0xd8d0c0).set(0, 6, 2, 0xffdcc2); b.box(-1, 6, 3, 1, 1, 1, 0xffffff).box(1, 6, 3, 1, 1, 1, 0xffffff); // white collar
+    for (const x of [-2, 2]) b.box(x, 0, 2, 1, bodyH, 1, 0x757b87);
   }
   body.position.y = legH * S; body.add(mesh(b, mat, [0, 0, 0])); g.add(body);
   const head = new THREE.Group(); head.position.y = bodyH * S; head.add(mesh(n ? noonHead() : joanneHead(), mat, [0, 0, 0])); const face = faceParts(mat, who); head.add(face.g); body.add(head);
   const arms = [-1, 1].map((side) => {
-    const a = new Voxels(), skin = n ? 0xf3c199 : 0xffdcc2, cloth = n ? 0x40455a : 0x7a8190;
+    const a = new Voxels(), skin = n ? 0xf3c199 : 0xffdcc2, cloth = n ? 0x2e3039 : 0x545963;
     const len = n ? 7 : 6;
     a.box(-1, -len, -1, 3, len + 1, 3, cloth);
-    if (!n) for (let y = -len; y <= 0; y += 2) a.box(-1, y, -1, 3, 1, 3, 0x8d94a3);
+    if (!n) for (let y = -len; y <= 0; y += 2) a.box(-1, y, -1, 3, 1, 3, 0x646a76);
     a.box(-1, -len - 2, -1, 3, 2, 3, skin);
     if (!n) a.set(0, -len - 2, 1, 0xa3202e).set(1, -len - 2, 1, 0xa3202e);
     if (side === (n ? 1 : -1)) a.box(-1, -len, -1, 3, 1, 3, 0x15161a).set(0, -len, 2, 0x7fe0ff, 0.6); // watch
@@ -109,15 +108,15 @@ export class Couple {
     const { noon: n, joanne: j } = this;
     const breathe = Math.sin(t * 1.9) * 0.012, sway = Math.sin(t * 0.8) * 0.03 * calm;
     n.body.scale.y = 1 + breathe; j.body.scale.y = 1 + Math.sin(t * 1.9 + 0.8) * 0.012;
-    const close = smooth(-60, -48, t);                    // they move together
-    const look = smooth(T0, T0 + 3, t) * (1 - smooth(96, 99, t) * 0.25); // look up at the drones
-    const cheer = pulse(t, -0.2, 7) + pulse(t, 141, 158);
-    n.g.position.x = 0.62 - close * 0.13; j.g.position.x = -0.58 + close * 0.13;
+    const close = smooth(-40, -30, t);                    // they move together
+    const look = smooth(T0, T0 + 3, t) * (1 - smooth(T.fireworks - 4, T.fireworks - 1, t) * 0.25); // look up at the drones
+    const cheer = pulse(t, -0.2, 7) + pulse(t, 30.4, 35) + pulse(t, T.finale + 1, T.dock - 16);
+    const glance = pulse(t, -23, -18) + pulse(t, 5, 9) + pulse(t, 67, 75) + pulse(t, 99, 107) + pulse(t, T.dock + 3, 1e6);
+    const room = 0.06 * clamp(glance); n.g.position.x = 0.62 - close * 0.13 + room; j.g.position.x = -0.58 + close * 0.13 - room; // room: the heads do not touch when they turn
     n.g.rotation.z = sway * 0.5 + close * 0.02; j.g.rotation.z = sway * 0.5 - close * 0.03;
-    const blink = (o) => mod(t + o, 4.3) < 0.13, joy = pulse(t, 0.2, 7) + pulse(t, 141, 158);
-    const glance = pulse(t, -44, -36) + pulse(t, 5, 10) + pulse(t, 52, 60) + pulse(t, 84, 92) + pulse(t, 164, 400);
-    n.head.rotation.set(-0.3 * look + 0.06 * glance, -0.5 * glance, 0.05 * close + sway);
-    j.head.rotation.set(-0.34 * look - 0.08 * glance, 0.5 * glance, -0.08 * close + sway);
+    const blink = (o) => mod(t + o, 4.3) < 0.13, joy = pulse(t, 0.2, 7) + pulse(t, 30.4, 35) + pulse(t, T.finale + 1, T.dock - 16);
+    n.head.rotation.set(-0.3 * look + 0.04 * glance, -0.27 * glance, 0.05 * close + sway);
+    j.head.rotation.set(-0.34 * look - 0.05 * glance, 0.27 * glance, -0.08 * close + sway);
     for (const [p, o] of [[n, 0], [j, 1.9]]) { const shut = blink(o) || joy > 0.5 || (p === j && glance > 0.7); p.face.open.visible = !shut; p.face.shut.visible = shut; }
     // Inside arms meet: they hold hands.
     n.armL.rotation.set(-0.15 * close, 0, -0.1 - 0.22 * close); j.armR.rotation.set(-0.15 * close, 0, 0.1 + 0.22 * close);

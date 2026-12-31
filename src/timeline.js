@@ -2,10 +2,10 @@ import { clamp } from './util.js';
 
 // All show times are seconds from midnight in Hong Kong (UTC+8).
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0, 0);
-export const T = { depart: -100, count: -10, zero: 0, drones: 9, fireworks: 100, finale: 140, dock: 162, end: 176 };
+export const T = { depart: -54, count: -10, zero: 0, drones: 9, fireworks: 114.5, finale: 154.5, dock: 188, end: 203 };
 // When the drones begin to move into each picture. The sound uses the same times.
-export const DRONES_AT = { rise: 9, year: 21, newyear: 30.5, heart: 39.5, withyou: 47.5, couple: 55, everyyear: 63.5, getwell: 72, ferry: 79.5, love: 87, away: 97 };
-export const LEAD = 6; // seconds from "start" to the first move, so that both phones get the message
+export const DRONES_AT = { rise: 9, step: 19, portal: 24.5, year: 30, hello: 37, newyear: 45, heart: 54, withyou: 62, couple: 69.5, everyyear: 78, getwell: 86.5, ferry: 94, love: 101.5, away: 111.5 };
+export const LEAD = 3; // seconds from "start" to the first move, so that both phones get the message
 
 const live = (now) => (now - MIDNIGHT) / 1000;
 
@@ -13,6 +13,7 @@ const live = (now) => (now - MIDNIGHT) / 1000;
 export function showTime(now, t0 = null) {
   const real = live(now);
   if (t0 === null || (real > T.depart - 5 && real <= T.end)) return real;
+  if (real > T.end && t0 < MIDNIGHT) return real; // a practice trip from last year does not come back
   const t = (now - t0) / 1000;
   return t <= T.end + (real < 0 ? 90 : 3600) ? t : real; // before midnight, go back to the pier and wait
 }
@@ -55,7 +56,7 @@ export function phase(t) {
 export const countDigit = (t) => (t >= T.count && t < 0 ? Math.ceil(-t) : null);
 
 // Part of the crossing that is done (0 to 1): slow start, steady middle, slow stop.
-const UP = 18, DOWN = 34;
+const UP = 14, DOWN = 30;
 export function crossing(t) {
   const L = T.dock - T.depart;
   const x = clamp(t - T.depart, 0, L);

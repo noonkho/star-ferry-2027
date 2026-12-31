@@ -4,8 +4,6 @@ import { clamp, smooth } from '../util.js';
 export const LAT0 = 22.2903, LON0 = 114.1649;
 export const geo = (lat, lon) => [(lon - LON0) * 102990, -(lat - LAT0) * 110740];
 
-export const SHIP_A = geo(22.29300, 114.16755); // off Tsim Sha Tsui Star Ferry pier
-export const SHIP_B = geo(22.28775, 114.16195); // off Central Pier 7
 
 const line = (pts) => pts.map(([a, b]) => geo(a, b));
 // Shore of Hong Kong Island, west to east.

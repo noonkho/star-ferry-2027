@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rng } from '../util.js';
-import { T } from '../timeline.js';
+import { DRONES_AT, T } from '../timeline.js';
 
 const PAL = [[0xffc04a, 0xffe9a8], [0xff4f7b, 0xffc1d6], [0x4fc3ff, 0xd8f4ff], [0x8cff9a, 0xf0ffd8], [0xb58bff, 0xffc8ff], [0xff7a3c, 0xffe07a], [0xffffff, 0xffd37a]];
 const TRAIL = 4;
@@ -69,22 +69,24 @@ const SHAPE = {
 const PER = 560, PER_TAP = 360, TAPS = 8;
 export class Fireworks {
   // base: centre point in the sky. right/toward: directions that face the viewer.
-  constructor(uniforms, base, right) {
+  constructor(uniforms, base, right, base2, right2) {
     const up = new THREE.Vector3(0, 1, 0), r = rng(2027); this.right = right; this.up = up; this.list = [];
-    const add = (t, u, y, type, pal, speed, life, depth = 0) => {
-      const p = base.clone().addScaledVector(right, u); p.addScaledVector(new THREE.Vector3().crossVectors(up, right), depth);
+    const add = (t, u, y, type, pal, speed, life, depth = 0, o = base, e = right) => {
+      const p = o.clone().addScaledVector(e, u); p.addScaledVector(new THREE.Vector3().crossVectors(up, e), depth);
       this.list.push({ t, x: p.x, y, z: p.z, type, pal, speed, life, seed: Math.floor(r() * 1e9) });
     };
+    const F = T.fireworks, y27 = DRONES_AT.year; // the birth of 2027: gold bursts behind the drones
+    for (const [t, u, y, k, pal, v] of [[0.35, 0, 215, 'double', 0, 170], [0.9, -75, 200, 'ball', 1, 120], [0.9, 75, 200, 'ball', 2, 120], [1.6, -30, 285, 'ball', 0, 110], [1.6, 30, 285, 'ball', 0, 110], [2.3, -95, 240, 'willow', 0, 110], [2.3, 95, 240, 'willow', 0, 110]]) add(y27 + t, u, y, k, pal, v, 2.2, 0, base2, right2);
     const types = ['ball', 'double', 'ball', 'willow', 'ring'];
     add(T.fireworks + 1.5, 0, 215, 'willow', 0, 120, 4);
     for (let t = T.fireworks + 3.4; t < T.finale; t += 1.15 - 0.45 * ((t - T.fireworks) / 40) + r() * 0.35) {
       add(t, (r() - 0.5) * 190, 165 + r() * 110, types[Math.floor(r() * 5)], Math.floor(r() * 7), 95 + r() * 65, 2.4 + r() * 1.2, (r() - 0.5) * 90);
     }
-    for (const [t, u, y] of [[118, 0, 240]]) add(t, u, y, 'heart', 1, 165, 3.4);
-    add(107, -8, 235, 'bauhinia', 1, 175, 3.6); add(112.6, 18, 240, 'butterfly', 2, 165, 3.4); add(113.4, -36, 215, 'butterfly', 4, 115, 3.2); add(125, 0, 240, 'bauhinia', 1, 190, 3.6); add(131, 8, 240, 'smile', 0, 150, 3.4); add(136.4, -6, 240, 'butterfly', 5, 180, 3.4);
-    for (let t = T.finale; t < 156; t += 0.42 + r() * 0.16) add(t, (r() - 0.5) * 230, 150 + r() * 135, types[Math.floor(r() * 4)], Math.floor(r() * 7), 105 + r() * 70, 2.4 + r() * 1.4, (r() - 0.5) * 100);
-    add(147, 0, 240, 'heart', 1, 185, 3.8); add(156.6, 0, 250, 'heart', 1, 205, 4.6);
-    for (const u of [-95, -50, 50, 95]) add(157.4, u, 215, 'willow', 0, 125, 5);
+    for (const [t, u, y] of [[F + 18, 0, 240]]) add(t, u, y, 'heart', 1, 165, 3.4);
+    add(F + 7, -8, 235, 'bauhinia', 1, 175, 3.6); add(F + 12.6, 18, 240, 'butterfly', 2, 165, 3.4); add(F + 13.4, -36, 215, 'butterfly', 4, 115, 3.2); add(F + 25, 0, 240, 'bauhinia', 1, 190, 3.6); add(F + 31, 8, 240, 'smile', 0, 150, 3.4); add(F + 36.4, -6, 240, 'butterfly', 5, 180, 3.4);
+    for (let t = T.finale; t < F + 56; t += 0.42 + r() * 0.16) add(t, (r() - 0.5) * 230, 150 + r() * 135, types[Math.floor(r() * 4)], Math.floor(r() * 7), 105 + r() * 70, 2.4 + r() * 1.4, (r() - 0.5) * 100);
+    add(F + 47, 0, 240, 'heart', 1, 185, 3.8); add(F + 56.6, 0, 250, 'heart', 1, 205, 4.6);
+    for (const u of [-95, -50, 50, 95]) add(F + 57.4, u, 215, 'willow', 0, 125, 5);
     this.list.sort((a, b) => a.t - b.t);
     this.show = make(this.list.length * PER, { uT: { value: 0 }, uScale: uniforms.uScale });
     this.list.forEach((b, i) => write(this.show, i * PER, PER, b, right, up));
@@ -101,9 +103,9 @@ export class Fireworks {
     return b;
   }
   update(t, now) {
-    this.show.visible = t > T.fireworks - 1 && t < T.dock + 4; this.show.material.uniforms.uT.value = t;
+    this.show.material.uniforms.uT.value = t;
     let a = -1, z = -1; this.list.forEach((b, i) => { if (t > b.t - 1.3 && t < b.t + b.life * 1.2 + 0.4) { if (a < 0) a = i; z = i; } }); // draw only the living ones
-    this.show.geometry.setDrawRange(Math.max(a, 0) * PER, (a < 0 ? 0 : z - a + 1) * PER);
+    this.show.visible = a >= 0; this.show.geometry.setDrawRange(Math.max(a, 0) * PER, (a < 0 ? 0 : z - a + 1) * PER);
     this.tap.visible = this.taps.some((b) => now < b.t + 5); this.tap.material.uniforms.uT.value = now;
     this.light.setRGB(0, 0, 0); const c = new THREE.Color();
     const glow = (b, time) => { const a = time - b.t; if (a > 0 && a < 1.8) this.light.add(c.setHex(PAL[b.pal][0]).multiplyScalar(0.5 * Math.min(1, a * 8) * (1 - a / 1.8) ** 1.5)); };

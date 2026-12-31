@@ -65,7 +65,7 @@ export class City {
           else if(st==6.){ float k=floor(uTime*mix(.25,1.,uParty)+sd); vec3 q=hue(h(vec2(k,sd))); e=mix(vL,q*1.2,.25+.65*uParty)*(.65+.35*sin(uTime*1.7+sd)); }
           else if(st==7.){ vec2 q=abs(f-.5); float w=step(max(q.x,q.y),.17); float wave=.55+.45*sin(id.y*.35-uTime*1.3+sin(id.x*.7+uTime*.4)); e=vL*mix(w*wave*1.9,.20*wave,blur); }
           else if(st==8.){ float q=length((f-.5)*vec2(1.,1.)); float w=step(q,.36); float lamp=step(1.-on,r); e=vL*mix(w*lamp*(.5+.6*r2),on*.32,blur); c*=mix(1.-.5*w,.85,blur); }
-          c+=e*uDim*1.15; c*=1.-.80*uWords*smoothstep(150.,290.,vW.y);
+          c+=e*uDim*1.15; c*=1.-uWords*(.80*smoothstep(150.,290.,vW.y)+.16*smoothstep(330.,385.,vW.y));
           c=mix(c,vec3(.055,.045,.090),1.-exp(-pow(dist/3300.,1.5))); gl_FragColor=vec4(c,1.); }`,
     }));
     m.frustumCulled = false; m.layers.enable(1); return m;

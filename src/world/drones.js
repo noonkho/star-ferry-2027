@@ -1,42 +1,38 @@
 import * as THREE from 'three';
 import { blockCells } from '../dots.js';
 import { DRONE_WORDS } from '../words.js';
-import { clamp, mod, rng } from '../util.js';
+import { clamp, mod, rng, smooth } from '../util.js';
 import { DRONES_AT, T } from '../timeline.js';
+import { coupleArt, ferryArt, MINI } from './art.js';
 
-export const N = 1800;
-const C = (h) => new THREE.Color(h);
-const PINK = C(0xff5fa2), CYAN = C(0x4fd8ff), GOLD = C(0xffc04a), WHITE = C(0xfff4de), RED = C(0xff3b4e), VIOLET = C(0xa77bff), MINT = C(0x6dffc0);
+export const N = 3300, M = 660; // drones for the picture, and drones that dance round it
+const C = (h) => new THREE.Color(h), TAU = Math.PI * 2;
+const PINK = C(0xff5fa2), CYAN = C(0x4fd8ff), GOLD = C(0xffc04a), WHITE = C(0xfff4de), RED = C(0xff3b4e), VIOLET = C(0xa77bff), MINT = C(0x6dffc0), ORANGE = C(0xff8a3c);
 const mix = (a, b, k) => a.clone().lerp(b, clamp(k));
 const rainbow = (k) => new THREE.Color().setHSL(mod(k, 1), 0.95, 0.62);
+const fract = (x) => x - Math.floor(x), rnd = (x) => fract(Math.sin(x * 127.1 + 11.7) * 43758.5453);
 
-const ART = {
-  couple: { pal: { h: 0x6f7dff, s: 0xffcfa6, b: 0x3f74ff, m: 0xff3d58, j: 0x4aa3ff, J: 0xd07b45, c: 0xc9d6ea, w: 0xffffff, k: 0xb07bff, r: 0xff3b6b, y: 0xffd25a, p: 0xff9fb8 }, rows: [
-    '..............rr.rr..............', '.............rrrrrrr.............', '.............rrrrrrr.............', '..............rrrrr..............', '...............rrr...............', '................r................',
-    '......h.hh.h...........rr........', '.....hhhhhhhh........JJJrwJ......', '....hhhhhhhhh.......JJJJJJJJ.....', '....hhsssssshh.....JJJJJJJJJJ....', '....hsssssssh......JJsssssssJ....', '....sswsssws.......JJswsssws.J...', '....sssssssss......JJssssssssJ...', '.....sswwwss.......JJpsrrsps.J...', '......sssss........JJ.sssss.JJ...',
-    '....bbbmmbbbb......JJyryryryJJ...', '...bbbbmmbbbbb.....JcccwwcccJJ...', '...bb.bmmb.bbb....ccccwwwccccc...', '...bb.bmmb..bbb..ccc.cwwwc..cc...', '...bb.bmmb...bbsscc..cwwwc..cc...', '...ss.bbbb....sss....ccccc..ss...', '......jjjj...........kkkkk.......', '.....jjj.jjj........kkkkkkk......', '.....jjj.jjj........kkkkkkk......', '.....jj...jj.......kkkkkkkkk.....', '.....ww...www........ww.ww.......'] },
-  ferry: { pal: { w: 0xfff6e4, g: 0x2ee08a, y: 0xffc35a, r: 0xff4a55, b: 0x3fa9ff, c: 0x8fe0ff, k: 0x8ea0c8 }, rows: [
-    '.................kkkk..................', '.................wwww..................', '........gggggg...wrrw......gggggg......', '........wyyyyw...wwww......wyyyyw......', '........wyyyyw...wwww......wyyyyw......', '....wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...', '....wyywyywyywyywyywyywyywyywyywyyww...', '....wyywyywyywyywyywyywyywyywyywyyww...', '...wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..', '..ggyyggyyggyyggyyggyyggyyggyyggyygggg.', '.ggggggggggggggggggggggggggggggggggggg.', '..wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..', '...ggggggggggggggggggggggggggggggggg...', '....ggggggggggggggggggggggggggggggg....', 'bb...bbbb....bbbb....bbbb....bbbb...bbb', '..ccc....cccc....cccc....cccc....ccc...'] },
-};
+// Each letter has only one colour. The computer and the phone use the same colours.
+const letter = (map, year) => (u, v, ch) => { for (const [set, c] of map) if (set.includes(ch)) return c; return year ? rainbow(u * 0.8 + 0.02) : WHITE; };
+const NAMES = [['No', CYAN], ['與', WHITE], ['Jae', PINK], ['攜手', GOLD]];
+const names = (year) => { const f = letter(NAMES, year); return (u, v, ch, line, text) => (ch === 'n' || ch === 'o' ? (text.indexOf('J') >= 0 && (text.indexOf('N') < 0 || u > 0.5) ? PINK : CYAN) : f(u, v, ch)); };
 
-const nameColor = (yearGold) => (u, v, line, wide, lines) => {
-  if (wide) return line === 0 ? (u < 0.32 ? mix(CYAN, WHITE, u) : u < 0.46 ? WHITE : PINK) : (u < 0.45 ? GOLD : yearGold ? rainbow(u * 1.3) : WHITE);
-  return [CYAN, WHITE, PINK, GOLD, yearGold ? rainbow(u * 0.8 + 0.02) : WHITE][line];
-};
-
-// start = time when the drones begin to move into this picture.
+// start = time when the drones begin to move into this picture. dance = what flies round it.
 export const SCENES = [
-  { id: 'rise', start: DRONES_AT.rise, move: 5.5, words: 'hello26', color: nameColor(false) },
-  { id: 'year', start: DRONES_AT.year, move: 3.2, words: 'hello27', color: nameColor(true) },
-  { id: 'newyear', start: DRONES_AT.newyear, move: 3, words: 'newyear', color: (u, v) => mix(RED, GOLD, v * 1.1) },
-  { id: 'heart', start: DRONES_AT.heart, move: 3, shape: 'heart', spin: 0.8 },
-  { id: 'withyou', start: DRONES_AT.withyou, move: 2.8, words: 'withyou', color: (u, v) => mix(PINK, WHITE, v * 0.55) },
-  { id: 'couple', start: DRONES_AT.couple, move: 3, art: 'couple' },
-  { id: 'everyyear', start: DRONES_AT.everyyear, move: 3, words: 'everyyear', color: (u, v) => mix(CYAN, VIOLET, u) },
-  { id: 'getwell', start: DRONES_AT.getwell, move: 2.8, words: 'getwell', color: (u, v) => mix(MINT, WHITE, v * 0.5) },
-  { id: 'ferry', start: DRONES_AT.ferry, move: 2.8, art: 'ferry' },
-  { id: 'love', start: DRONES_AT.love, move: 3, words: 'love', color: (u, v, line, wide) => (wide ? (u < 0.42 ? RED : PINK) : line === 0 ? RED : PINK) },
-  { id: 'away', start: DRONES_AT.away, move: 4.5, shape: 'away' },
+  { id: 'rise', start: DRONES_AT.rise, move: 5.5, words: 'hello26', color: names(false), dance: [['comets', 1, [CYAN, PINK, GOLD]]] },
+  { id: 'step', start: DRONES_AT.step, move: 2.4, words: 'step', color: letter([['踏入', GOLD], ['2026', WHITE]]), dance: [['warp', 1, [GOLD, WHITE, CYAN]]] },
+  { id: 'portal', start: DRONES_AT.portal, move: 2.2, shape: 'galaxy', dance: [['warp', 1, [VIOLET, CYAN, PINK]]] },
+  { id: 'year', start: DRONES_AT.year, move: 2.6, words: 'year27', solid: true, color: letter([], true), dance: [['shock', 0.6, [GOLD, WHITE, PINK]], ['pops', 0.4, [GOLD, PINK, CYAN]]] },
+  { id: 'hello', start: DRONES_AT.hello, move: 2.8, words: 'hello27', color: names(true), dance: [['ribbon', 0.55, [CYAN, PINK]], ['pops', 0.45, [GOLD, PINK, CYAN]]] },
+  { id: 'newyear', start: DRONES_AT.newyear, move: 3, words: 'newyear', color: (u, v) => mix(RED, GOLD, v * 1.1), dance: [['parade', 0.55, ['lantern', 'star']], ['pops', 0.45, [GOLD, RED, ORANGE]]] },
+  { id: 'heart', start: DRONES_AT.heart, move: 3, shape: 'heart', spin: 0.8, dance: [['ribbon', 1, [PINK, GOLD]]] },
+  { id: 'withyou', start: DRONES_AT.withyou, move: 2.8, words: 'withyou', color: (u, v) => mix(PINK, WHITE, v * 0.55), dance: [['parade', 1, ['heart']]] },
+  { id: 'couple', start: DRONES_AT.couple, move: 3, art: coupleArt, fine: true, dance: [['parade', 0.6, ['star', 'heart']], ['comets', 0.4, [GOLD, PINK]]] },
+  { id: 'everyyear', start: DRONES_AT.everyyear, move: 3, words: 'everyyear', color: (u, v) => mix(CYAN, VIOLET, u), dance: [['parade', 1, ['flower', 'sun', 'leaf', 'flake']]] }, // the four seasons
+  { id: 'getwell', start: DRONES_AT.getwell, move: 2.8, words: 'getwell', color: (u, v) => mix(MINT, WHITE, v * 0.5), dance: [['parade', 0.6, ['clover', 'heart']], ['ribbon', 0.4, [MINT, WHITE]]] },
+  { id: 'ferry', start: DRONES_AT.ferry, move: 2.8, art: ferryArt, dance: [['parade', 0.45, ['gull', 'star']], ['comets', 0.55, [CYAN, GOLD]]] },
+  { id: 'love', start: DRONES_AT.love, move: 3, words: 'love', color: letter([['我愛你', RED], ['Joane', PINK]]), dance: [['parade', 0.5, ['heart']], ['pops', 0.5, [PINK, RED, GOLD]]] },
+  { id: 'away', start: DRONES_AT.away, move: 4.5, shape: 'away', dance: [['off', 1]] },
 ];
 
 export function sceneAt(t) {
@@ -45,57 +41,51 @@ export function sceneAt(t) {
   return { i, k: i < 0 ? 0 : clamp((t - SCENES[i].start) / SCENES[i].move) };
 }
 
-// All pictures fit in a box of w x h metres that faces the camera.
+// All pictures fit in a box of w x h metres that faces the camera. rx, ry: the frame where the other drones dance.
 function layout(scene, w, h, wide) {
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), r = rng(scene.start * 10 + 3);
-  let used = 0;
+  let used = 0, dot = 2, rx = w * 0.5, ry = h * 0.42, rows = []; // rows: the box of each line of letters. Dancing drones are dark there.
   const put = (x, y, z, c, b = 1) => { if (used >= N) return; pos.set([x, y, z], used * 3); col.set([c.r * b, c.g * b, c.b * b], used * 3); used++; };
-  let cells = null, cw = 0, ch = 0, colorOf;
-  if (scene.words) {
-    const lines = DRONE_WORDS[scene.words][wide ? 'wide' : 'tall'];
-    const b = blockCells(lines, 3, 0); cells = b.cells; cw = b.w; ch = b.h;
-    colorOf = (x, y, line) => scene.color(x / cw, y / ch, line, wide, lines.length);
-  } else if (scene.art) {
-    const a = ART[scene.art]; cells = []; cw = Math.max(...a.rows.map((s) => s.length)); ch = a.rows.length;
-    a.rows.forEach((row, y) => [...row].forEach((q, x) => { if (a.pal[q]) cells.push([x, y, a.pal[q]]); }));
-    colorOf = (x, y, hex) => C(hex);
-  }
-  let pitch = 2;
-  if (cells) {
-    pitch = Math.min(w / cw, h / ch, w / 30);
-    const per = cells.length * 4 <= N ? 4 : cells.length * 2 <= N ? 2 : 1;
+  const frame = (a, b) => { rx = Math.min(w * 0.55, Math.max(a / 2 + w * 0.05, w * 0.42)); ry = Math.min(h * (wide ? 0.6 : 0.56), Math.max(b / 2 + w * 0.09, h * 0.34)); };
+  if (scene.words || scene.art) {
+    const lines = scene.words && DRONE_WORDS[scene.words][wide ? 'wide' : 'tall'], a = scene.art ? scene.art() : blockCells(lines, 3, 0), n = a.cells.length;
+    const pitch = Math.min(w / a.w, h / a.h, scene.fine ? 9 : w / 30), per = scene.fine ? 1 : n * 4 <= N ? 4 : n * 2 <= N ? 2 : 1;
     const off = per === 4 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : per === 2 ? [[-1, -1], [1, 1]] : [[0, 0]];
-    for (const [x, y, extra] of cells) {
-      const c = colorOf(x, y, extra);
-      for (const [a, b] of off) put((x + 0.5 - cw / 2 + a * 0.25) * pitch, (ch / 2 - y - 0.5 - b * 0.25) * pitch, 0, c, scene.art ? 0.5 : per === 4 ? 1 : 1.5);
+    for (const deep of scene.solid ? [0, -1, 1] : [0]) for (const [x, y, q, ch] of a.cells) { // solid: three layers, so that the letters are thick when they turn
+      const c = scene.art ? C(q) : scene.color(x / a.w, y / a.h, ch, q, lines[q]), dark = c.r + c.g + c.b < 0.02;
+      for (const [i, j] of off) put((x + 0.5 - a.w / 2 + i * 0.25) * pitch, (a.h / 2 - y - 0.5 - j * 0.25) * pitch, deep * pitch * 0.9, c, dark ? 1 : (scene.art ? 0.55 : per === 4 ? 1 : 1.5) * (deep ? 0.42 : 1));
     }
+    const edge = pitch * 0.9;
+    for (const [x, y, q] of a.cells) { const i = scene.art ? 0 : q, X = (x + 0.5 - a.w / 2) * pitch, Y = (a.h / 2 - y - 0.5) * pitch, b = (rows[i] ||= [X, X, Y, Y]); b[0] = Math.min(b[0], X - edge); b[1] = Math.max(b[1], X + edge); b[2] = Math.min(b[2], Y - edge); b[3] = Math.max(b[3], Y + edge); }
+    dot = scene.fine ? pitch * 1.62 : pitch * 0.98; frame(a.w * pitch, a.h * pitch);
   } else if (scene.shape === 'heart') {
-    const s = Math.min(w, h) * 0.029, n = 1500;
+    const s = Math.min(w, h) * 0.029, n = 1700;
     for (let i = 0; i < n; i++) {
       const a = i * 2.399963, q = i % 3 === 0 ? 1 : Math.sqrt(r());
       const hx = 16 * Math.sin(a) ** 3, hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
       const z = Math.sqrt(Math.max(0, 1 - q * q)) * 6.5 * (i % 2 ? 1 : -1);
       put(hx * q * s, (hy * q + 2) * s, z * s, mix(RED, PINK, 0.5 + (hy * q) / 26), q > 0.98 ? 1.05 : 0.55);
     }
-    pitch = s;
+    dot = s * 0.98; frame(34 * s, 32 * s);
+  } else if (scene.shape === 'galaxy') { // six arms of light
+    const R = Math.min(w * 0.52, h * (wide ? 0.52 : 0.62));
+    for (let i = 0; i < N; i++) {
+      const q = Math.sqrt((i + 0.5) / N), a = (i % 6) * (TAU / 6) + q * 3.6 + (r() - 0.5) * (0.62 - q * 0.3), c = q < 0.22 ? mix(WHITE, GOLD, q * 4) : q < 0.6 ? mix(GOLD, PINK, (q - 0.22) * 2.6) : mix(PINK, i % 2 ? VIOLET : CYAN, (q - 0.6) * 2.5);
+      put(Math.cos(a) * R * q, Math.sin(a) * R * q, (r() - 0.5) * R * 0.25 * (1 - q), c, 0.5 + 0.5 * r());
+    }
+    dot = w / 62; rx = R; ry = R;
   } else {
-    for (let i = 0; i < N; i++) { const a = r() * 6.283, q = 1 + r() * 1.6; put(Math.cos(a) * w * q, h * (0.9 + r()), Math.sin(a) * w * 0.5, WHITE, 0); }
+    for (let i = 0; i < N; i++) { const a = r() * TAU, q = 1 + r() * 1.6; put(Math.cos(a) * w * q, h * (0.9 + r()), Math.sin(a) * w * 0.5, WHITE, 0); }
   }
-  // Spare drones: a few make a slow sparkle ring, the others turn their light off.
-  let ring = 0;
-  while (used < N) {
-    const a = r() * Math.PI * 2, on = ring++ < 110;
-    const rx = Math.min(w * 0.56, Math.max(cw * pitch * 0.5 + pitch * 3, w * 0.4)), ry = Math.max(ch * pitch * 0.5 + pitch * 5, h * 0.36);
-    put(Math.cos(a) * rx * (1 + r() * 0.08), Math.sin(a) * ry * (1 + r() * 0.08), (r() - 0.5) * 20, GOLD, on ? 0.38 : 0);
-  }
-  return { pos, col, pitch };
+  while (used < N) { const a = r() * TAU, q = 0.5 + r() * 0.5; put(Math.cos(a) * rx * q, Math.sin(a) * ry * q, (r() - 0.5) * 20, GOLD, 0); } // spare drones turn their light off
+  return { pos, col, dot, rx, ry, rows: rows.filter(Boolean) };
 }
 
 // Give each drone its next place. Drones that already stand in the right place stay there.
 function match(prev, next) {
-  const out = { pos: new Float32Array(N * 3), col: new Float32Array(N * 3), pitch: next.pitch };
-  const k = (p, i) => `${Math.round(p[i * 3] * 4)},${Math.round(p[i * 3 + 1] * 4)}`;
-  const at = new Map(); const lit = (o, i) => o.col[i * 3] + o.col[i * 3 + 1] + o.col[i * 3 + 2] > 0.8;
+  const out = { ...next, pos: new Float32Array(N * 3), col: new Float32Array(N * 3) };
+  const k = (p, i) => `${Math.round(p[i * 3] * 4)},${Math.round(p[i * 3 + 1] * 4)},${Math.round(p[i * 3 + 2])}`;
+  const at = new Map(); const lit = (o, i) => o.col[i * 3] + o.col[i * 3 + 1] + o.col[i * 3 + 2] > 0;
   for (let i = 0; i < N; i++) if (lit(prev, i)) at.set(k(prev.pos, i), i);
   const freeNext = [], taken = new Uint8Array(N);
   const give = (from, to) => { for (let q = 0; q < 3; q++) { out.pos[from * 3 + q] = next.pos[to * 3 + q]; out.col[from * 3 + q] = next.col[to * 3 + q]; } taken[from] = 1; };
@@ -111,63 +101,106 @@ function match(prev, next) {
   return out;
 }
 
+/* ---------- the dancers: each function says where drone j of n is at time t ---------- */
+// o = answer: x, y, z, colour c, light b. f = frame: rx, ry, q (size of one small block). s = seconds from the start of the scene.
+const DANCE = {
+  // Bright heads with long tails that race round the words, in both directions.
+  comets(o, j, n, t, s, f, cols) { const c = 8, i = j % c, tail = Math.floor(j / c) / (n / c), way = i % 2 ? 1 : -1, a = (i / c) * TAU + way * (t * (0.75 + 0.12 * (i % 3)) - tail * 0.8), w = 1 + 0.07 * Math.sin(3 * a + i * 2) + (rnd(j) - 0.5) * 0.05 * tail; o.x = Math.cos(a) * f.rx * w; o.y = Math.sin(a) * f.ry * w; o.z = Math.sin(a * 2 + i) * 14; o.c = cols[i % cols.length]; o.b = 1.25 * (1 - tail) ** 1.7; },
+  // Two waves of light that twist round each other.
+  ribbon(o, j, n, t, s, f, cols) { const k = j % 2, a = (j / n) * TAU, p = a * 8 + t * 1.9 + k * Math.PI, w = 1 + 0.065 * Math.sin(p); o.x = Math.cos(a) * f.rx * w; o.y = Math.sin(a) * f.ry * w; o.z = Math.cos(p) * 9; o.c = cols[k % cols.length]; o.b = 0.35 + 0.85 * Math.max(0, Math.sin(a * 3 - t * 2.4)) ** 3; },
+  // Small pictures that sail round the words, turn, and beat.
+  parade(o, j, n, t, s, f, shapes) { const list = shapes.map((x) => MINI[x]), big = Math.max(...list.map((x) => x.length)), c = Math.max(1, Math.floor(n / big)), i = j % c, e = Math.floor(j / c), m = list[i % list.length][e]; o.b = 0; o.x = o.y = o.z = 0; o.c = WHITE; if (!m) return;
+    const a = (i / c) * TAU + t * 0.16, bob = 1 + 0.03 * Math.sin(t * 1.6 + i * 2.1), z = f.q * (1 + 0.16 * Math.sin(t * 3 + i * 1.7)), r = Math.sin(t * 1.1 + i) * 0.35, X = m[0] * z, Y = m[1] * z; o.x = Math.cos(a) * f.rx * bob + X * Math.cos(r) - Y * Math.sin(r); o.y = Math.sin(a) * f.ry * bob + X * Math.sin(r) + Y * Math.cos(r); o.z = 6; o.c = hex(m[2]); o.b = 0.62 + 0.22 * Math.sin(t * 3 + i * 1.7); },
+  // Small star bursts that pop at new places.
+  pops(o, j, n, t, s, f, cols) { const c = 9, i = j % c, e = Math.floor(j / c), m = Math.ceil(n / c), x = t / 2.1 + i / c, id = Math.floor(x) * 17 + i * 5, q = fract(x), a = f.tall ? (rnd(id) - 0.5) * 1.7 + (id % 2 ? 0.5 : 1.5) * Math.PI : rnd(id) * TAU, g = e * 2.39996, R = f.q * 9 * (1 - (1 - q) ** 2.4) * (e % 3 === 0 ? 0.55 : 1), y = 1 - (2 * (e + 0.5)) / m, k = Math.sqrt(1 - y * y); o.x = Math.cos(a) * f.rx + Math.cos(g) * k * R; o.y = Math.sin(a) * f.ry + y * R - q * q * f.q * 2; o.z = Math.sin(g) * k * R; o.c = cols[mod(id, cols.length)]; o.b = 1.2 * (1 - q) ** 1.4 * smooth(0, 0.06, q); },
+  // Lines of light that fall into the middle, faster and faster.
+  warp(o, j, n, t, s, f, cols) { const c = 44, i = j % c, tail = Math.floor(j / c) / (n / c), q = fract(rnd(i) + t * 0.42 - tail * 0.2), a = (i / c) * TAU + t * 0.35 + (1 - q) * 0.5, d = 1.45 * (1 - q) ** 1.5 + 0.16; o.x = Math.cos(a) * f.rx * d; o.y = Math.sin(a) * f.ry * 1.15 * d; o.z = -q * 30; o.c = cols[i % cols.length]; o.b = (1 - tail) * smooth(0, 0.25, q) * (1 - smooth(0.8, 1, q)); },
+  // Rings that race outwards when 2027 is born.
+  shock(o, j, n, t, s, f, cols) { const c = 3, i = j % c, a = (Math.floor(j / c) / (n / c)) * TAU, q = clamp((s - 0.1 - i * 0.42) / 2.6), d = 0.05 + 1.9 * (1 - (1 - q) ** 2.2); o.x = Math.cos(a) * f.rx * d; o.y = Math.sin(a) * f.rx * d * 0.92; o.z = i * 8; o.c = cols[i % cols.length]; o.b = q <= 0 || q >= 1 ? 0 : 1.5 * (1 - q) ** 1.5; },
+  off(o, j) { o.x = (rnd(j) - 0.5) * 300; o.y = 160; o.z = 0; o.c = WHITE; o.b = 0; },
+};
+const HEX = {}, hex = (h) => (HEX[h] ??= C(h));
+
+const VERT = `
+  attribute vec3 aB, cA, cB; attribute float seed;
+  uniform float uTime,uScale,uK,uAngA,uAngB,uSize,uOn,uSwirl,uBurst,uDark; uniform vec2 uFlyA,uFlyB; varying vec4 vC;
+  vec3 ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
+  vec3 fly(vec3 p,vec2 f){float a=f.x*(1.6-min(1.,length(p.xy)/130.)),c=cos(a),s=sin(a);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z)*f.y;} // turn round the middle, and grow or shrink
+  void main(){
+    float k=smoothstep(seed*.34,seed*.34+.66,uK);
+    vec3 a=ry(uFlyA.x==0.&&uFlyA.y==1.?position:fly(position,uFlyA),uAngA), b=ry(uFlyB.x==0.&&uFlyB.y==1.?aB:fly(aB,uFlyB),uAngB);
+    float mv=min(1.,distance(a,b)/20.), arc=sin(3.14159*k)*mv;
+    vec3 p=mix(a,b,k);
+    p+=arc*uSwirl*vec3(sin(seed*40.+k*3.),cos(seed*31.+k*4.)*.5,sin(seed*57.)*1.3);
+    float q=seed*6.2832*37.; p+=uBurst*sin(3.14159*pow(k,.6))*(.35+fract(seed*91.7))*vec3(cos(q),sin(q),sin(q*3.)*.4);
+    p+=.22*vec3(sin(uTime*1.3+seed*50.),cos(uTime*1.1+seed*70.),0.);
+    vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
+    vec3 c=mix(cA,cB,k); c=mix(c,vec3(1.)*max(max(c.r,c.g),c.b),arc*.35);
+    c*=.9+.1*sin(uTime*3.+seed*90.);
+    float lum=max(max(c.r,c.g),c.b);
+    vC=vec4(c*uOn*1.7,.88*uOn*mix(smoothstep(0.,.25,lum),smoothstep(0.,.0015,lum),uDark)); gl_PointSize=lum*uOn<(uDark>0.?.0004:.01)?0.:clamp(uSize*uScale/max(-v.z,1.),2.2,60.);
+  }`;
+// The middle of a dot covers what is behind it. So a drone can also be dark: this makes black eyes.
+const FRAG = `varying vec4 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.)discard;
+  float core=smoothstep(.62,.3,d); gl_FragColor=vec4(vC.rgb*(core+.28*pow(1.-d,2.))+vec3(.25)*core*vC.rgb,core*vC.a); }`;
+
+function points(n, uniforms, r) {
+  const g = new THREE.BufferGeometry(), seed = new Float32Array(n); for (let i = 0; i < n; i++) seed[i] = r();
+  for (const a of ['position', 'aB', 'cA', 'cB']) { const b = new THREE.BufferAttribute(new Float32Array(n * 3), 3); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, b); }
+  g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, vertexShader: VERT, fragmentShader: FRAG,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }));
+  p.frustumCulled = false; p.renderOrder = 6; p.layers.enable(1); return p;
+}
+
 export class Drones {
   constructor(uniforms) {
-    this.u = { uTime: uniforms.uTime, uScale: uniforms.uScale, uK: { value: 0 }, uAngA: { value: 0 }, uAngB: { value: 0 }, uSize: { value: 2 }, uOn: { value: 0 }, uSwirl: { value: 40 } };
-    const g = new THREE.BufferGeometry(), r = rng(99), seed = new Float32Array(N);
-    for (let i = 0; i < N; i++) seed[i] = r();
-    for (const n of ['position', 'aB', 'cA', 'cB']) { const a = new THREE.BufferAttribute(new Float32Array(N * 3), 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); }
-    g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
-    this.points = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `
-        attribute vec3 aB, cA, cB; attribute float seed;
-        uniform float uTime,uScale,uK,uAngA,uAngB,uSize,uOn,uSwirl; varying vec3 vC;
-        vec3 ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
-        void main(){
-          float k=smoothstep(seed*.34,seed*.34+.66,uK);
-          vec3 a=ry(position,uAngA), b=ry(aB,uAngB);
-          float mv=min(1.,distance(a,b)/20.), arc=sin(3.14159*k)*mv;
-          vec3 p=mix(a,b,k);
-          p+=arc*uSwirl*vec3(sin(seed*40.+k*3.),cos(seed*31.+k*4.)*.5,sin(seed*57.)*1.3);
-          p+=.22*vec3(sin(uTime*1.3+seed*50.),cos(uTime*1.1+seed*70.),0.);
-          vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v;
-          vec3 c=mix(cA,cB,k); c=mix(c,vec3(1.)*max(max(c.r,c.g),c.b),arc*.35);
-          c*=.9+.1*sin(uTime*3.+seed*90.);
-          float lum=max(max(c.r,c.g),c.b);
-          vC=c*uOn*1.7; gl_PointSize=lum*uOn<.02?0.:clamp(uSize*uScale/max(-v.z,1.),2.2,60.);
-        }`,
-      fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.)discard;
-        float core=smoothstep(.62,.3,d); gl_FragColor=vec4(vC*(core+.28*pow(1.-d,2.))+vec3(.25)*core*vC,1.); }`,
-    }));
-    this.points.frustumCulled = false; this.points.renderOrder = 6;
-    this.group = new THREE.Group(); this.group.add(this.points); this.cur = -9;
+    const v = (value) => ({ value }), r = rng(99);
+    this.u = { uDark: v(0), uTime: uniforms.uTime, uScale: uniforms.uScale, uK: v(0), uAngA: v(0), uAngB: v(0), uSize: v(2), uOn: v(0), uSwirl: v(40), uBurst: v(0), uFlyA: v(new THREE.Vector2(0, 1)), uFlyB: v(new THREE.Vector2(0, 1)) };
+    this.d = { ...this.u, uDark: v(0), uAngA: v(0), uAngB: v(0), uSize: v(2), uSwirl: v(20), uBurst: v(0), uFlyA: v(new THREE.Vector2(0, 1)), uFlyB: v(new THREE.Vector2(0, 1)) };
+    this.points = points(N, this.u, r); this.dance = points(M, this.d, r);
+    this.group = new THREE.Group(); this.group.add(this.points, this.dance); this.cur = -9;
   }
   // w,h: size of the picture box in metres. Call again when the screen changes.
   resize(w, h, wide) {
     if (this.w === w && this.h === h && this.wide === wide) return;
     Object.assign(this, { w, h, wide });
-    const grid = { pos: new Float32Array(N * 3), col: new Float32Array(N * 3), pitch: w / 60 };
+    const grid = { pos: new Float32Array(N * 3), col: new Float32Array(N * 3), dot: w / 60, rx: w * 0.5, ry: h * 0.5, rows: [] };
     const cols = 60; // start: neat rows just over the water
-    for (let i = 0; i < N; i++) { grid.pos.set([((i % cols) / (cols - 1) - 0.5) * w * 1.1, -h * 1.05, (Math.floor(i / cols) - 15) * 3.2], i * 3); grid.col.set([0.25, 0.4, 0.6], i * 3); }
+    for (let i = 0; i < N; i++) { grid.pos.set([((i % cols) / (cols - 1) - 0.5) * w * 1.1, -h * 1.05, (Math.floor(i / cols) - 20) * 3.2], i * 3); grid.col.set([0.25, 0.4, 0.6], i * 3); }
     this.plan = [grid];
     for (const s of SCENES) this.plan.push(match(this.plan[this.plan.length - 1], layout(s, w, h, wide)));
     this.cur = -9;
+  }
+  // The portal turns faster and faster, then falls into one point.
+  fly(s, t) { if (!s || s.id !== 'portal') return [0, 1]; const x = t - s.start; return [-(0.5 * x + 0.16 * x ** 3), 1 - 0.975 * smooth(4.0, 5.45, x) ** 1.5]; }
+  dancers(which, i, t) {
+    const s = SCENES[i], g = this.dance.geometry.attributes, P = g[which ? 'aB' : 'position'].array, K = g[which ? 'cB' : 'cA'].array, o = { x: 0, y: 0, z: 0, c: WHITE, b: 0 };
+    if (!s) for (let j = 0; j < M; j++) { P[j * 3] = (j / M - 0.5) * this.w; P[j * 3 + 1] = -this.h * 1.05; P[j * 3 + 2] = 0; K[j * 3] = K[j * 3 + 1] = K[j * 3 + 2] = 0; }
+    else {
+      const f = { rx: this.plan[i + 1].rx, ry: this.plan[i + 1].ry, q: this.w / (this.wide ? 105 : 78), tall: !this.wide }, rows = this.plan[i + 1].rows; let j = 0;
+      s.dance.forEach(([name, part, arg], e) => { const n = e === s.dance.length - 1 ? M - j : Math.floor(M * part), at = j; for (; j < at + n; j++) { DANCE[name](o, j - at, n, t, t - s.start, f, arg); if (rows.some((b) => o.x > b[0] && o.x < b[1] && o.y > b[2] && o.y < b[3])) o.b = 0; P[j * 3] = o.x; P[j * 3 + 1] = o.y; P[j * 3 + 2] = o.z; K[j * 3] = o.c.r * o.b; K[j * 3 + 1] = o.c.g * o.b; K[j * 3 + 2] = o.c.b * o.b; } });
+    }
+    for (const n of which ? ['aB', 'cB'] : ['position', 'cA']) g[n].needsUpdate = true;
   }
   update(t) {
     const { i, k } = sceneAt(t);
     const on = i >= 0 && t < SCENES[SCENES.length - 1].start + 5;
     this.group.visible = on; if (!on) return;
+    const s = SCENES[i], x = t - s.start, a = this.plan[i], b = this.plan[i + 1], u = this.u;
     if (i !== this.cur) {
-      const g = this.points.geometry.attributes, a = this.plan[i], b = this.plan[i + 1];
+      const g = this.points.geometry.attributes;
       g.position.copyArray(a.pos); g.aB.copyArray(b.pos); g.cA.copyArray(a.col); g.cB.copyArray(b.col);
       for (const n of ['position', 'aB', 'cA', 'cB']) g[n].needsUpdate = true;
-      this.cur = i; this.pa = a.pitch; this.pb = b.pitch;
+      this.cur = i;
     }
-    const ang = (s) => (s && s.spin ? Math.sin((t - s.start) * 1.1) * s.spin : Math.sin(t * 0.5) * 0.07);
-    this.u.uK.value = k; this.u.uAngA.value = ang(SCENES[i - 1]); this.u.uAngB.value = ang(SCENES[i]);
-    this.u.uSize.value = (this.pa + (this.pb - this.pa) * k) * 0.98;
-    this.u.uSwirl.value = SCENES[i].id === 'rise' ? this.w * 0.05 : this.w * 0.1;
-    this.u.uOn.value = clamp((t - T.drones) / 1.5);
+    if (k < 1) this.dancers(0, i - 1, t); this.dancers(1, i, t);
+    const ang = (q) => (q && q.spin ? Math.sin((t - q.start) * 1.1) * q.spin : q && q.id === 'year' ? -TAU * (1 - smooth(0.2, 4.2, t - q.start)) : Math.sin(t * 0.5) * 0.07);
+    u.uK.value = k; u.uAngA.value = ang(SCENES[i - 1]); u.uAngB.value = ang(s);
+    u.uFlyA.value.set(...this.fly(SCENES[i - 1], t)); u.uFlyB.value.set(...this.fly(s, t));
+    u.uSize.value = a.dot + (b.dot - a.dot) * k; this.d.uSize.value = this.w / (this.wide ? 60 : 46);
+    u.uDark.value = s.id === 'couple' ? smooth(0.6, 1, k) : SCENES[i - 1]?.id === 'couple' ? 1 - smooth(0, 0.25, k) : 0; // black drones: only for the eyes
+    u.uSwirl.value = s.id === 'rise' ? this.w * 0.05 : s.id === 'year' ? 0 : this.w * 0.1; u.uBurst.value = s.id === 'year' ? this.w * 0.62 : 0;
+    u.uOn.value = clamp((t - T.drones) / 1.5) * (1 + (s.id === 'portal' ? 0.5 * smooth(3.6, 5.4, x) : s.id === 'year' ? 0.9 * Math.exp(-x * 1.6) : 0));
   }
 }

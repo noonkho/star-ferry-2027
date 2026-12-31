@@ -86,7 +86,7 @@ let hinted = false;
 function screen(t, now) {
   const real = (now - MIDNIGHT) / 1000, busy = t > T.depart + 4 && t < T.end, ended = t > T.end + 5, idle = performance.now() - lastTouch > 5000;
   hand = handShow(now, session.t0); document.body.classList.toggle('quiet', busy && idle && !down);
-  say($('label'), t < 0 ? (hand ? '開船倒數' : '距離 2027') : ''); say($('time'), t < 0 ? (t > -60 ? String(Math.ceil(-t)) : clockText(-t * 1000).replace(/^00:/, '')) : '');
+  say($('label'), t < 0 ? (hand && t < T.depart ? '就快開船' : '距離 2027') : ''); say($('time'), t < 0 ? (t > -61 ? String(Math.ceil(-t)) : clockText(-t * 1000).replace(/^00:/, '')) : '');
   const here = !!link?.peerHere, you = NAME[other(me)]; $('peer').classList.toggle('on', here); say($('peer').lastElementChild, here ? `${you} 喺你隔籬` : link?.online ? `等緊 ${you}…` : link ? '連緊線…' : '自己睇');
   const waiting = t < T.depart || hand; show($('side'), waiting && !ended && me === 'noon'); say($('b-start'), hand ? '返去碼頭等' : '而家開船'); show($('b-start'), hand || canStart(now)); show($('b-invite'), !!key && !here && !hand);
   show($('end'), ended && !stayed); show($('top'), !ended && t < 0); show($('again'), canStart(now)); if (ended) say($('end-line'), real < 0 ? '頭先係綵排。12 點，真係一齊過。' : 'Noon 與 Joanne，新一年繼續攜手。');

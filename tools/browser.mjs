@@ -13,4 +13,4 @@ export async function shiftClock(page, delta) {
   await page.addInitScript((d) => { const real = Date.now.bind(Date); Date.now = () => real() + d; }, delta);
   await page.route('**/*', (r) => (r.request().method() === 'HEAD' ? r.abort() : r.continue()));
 }
-export async function openLab(page, query = '') { await page.goto(`http://localhost:5199/?lab=1${query}`); await page.waitForFunction('window.ready===true', null, { timeout: 40000 }); }
+export async function openLab(page, query = '') { await page.goto(`http://localhost:5199/?lab=1${query}`); await page.waitForFunction('window.ready===true', null, { timeout: 15000 }); }
