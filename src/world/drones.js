@@ -208,7 +208,7 @@ export class Drones {
     if (k < 1) this.dancers(0, i - 1, t); this.dancers(1, i, t);
     const ang = (q) => (q && q.spin ? Math.sin((t - q.start) * 1.1) * q.spin : q && q.id === 'year' ? -TAU * (1 - smooth(0.2, 4.2, t - q.start)) : Math.sin(t * 0.5) * 0.07);
     u.uK.value = k; u.uAngA.value = ang(SCENES[i - 1]); u.uAngB.value = ang(s);
-    u.uFlyA.value.set(...this.fly(SCENES[i - 1], t)); if (s.id === 'portal') u.uFlyA.value.set(this.fly(s, t)[0], 1); // the letters turn with the gate u.uFlyB.value.set(...this.fly(s, t));
+    u.uFlyA.value.set(...this.fly(SCENES[i - 1], t)); if (s.id === 'portal') u.uFlyA.value.set(this.fly(s, t)[0], 1); u.uFlyB.value.set(...this.fly(s, t)); // the letters turn with the gate
     u.uSizeA.value = a.dot; u.uSizeB.value = b.dot; this.d.uSizeA.value = this.d.uSizeB.value = this.w / (this.wide ? 60 : 46);
     u.uWait.value = s.carry ? 1 : 0; u.uRing.value.set((a.rx + b.rx) / 2, (a.ry + b.ry) / 2);
     u.uDark.value = s.id === 'couple' ? smooth(0.6, 1, k) : SCENES[i - 1]?.id === 'couple' ? 1 - smooth(0, 0.25, k) : 0; // black drones: only for the eyes
