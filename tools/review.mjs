@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'; import { launchChromium, openLab } from './browser.mjs'; import { geo } from '../src/world/map.js';
 const eye = (lat, lon, y, lat2, lon2, y2, f) => { const a = geo(lat, lon), b = geo(lat2, lon2); return { free: { p: [a[0], y, a[1]], l: [b[0], y2, b[1]], f } }; };
 const D = (code, name, t) => ({ code, name, t }), V = (code, name, t, view, me = 'noon', yaw = 0) => ({ code, name, t, view, me, yaw });
-const B = (code, name, ...e) => ({ code, name, t: code === 'B10' ? 200 : -30, wide: true, ...eye(...e) });
+const B = (code, name, ...e) => ({ code, name, t: code === 'B10' ? 200 : -27, wide: true, ...eye(...e) });
 export const LIST = [
   D('A01', '碼頭等開船', -70), D('A02', '離開尖沙咀', -48), D('A03', '船上面望中環', -37), D('A04', '兩個人', -22), D('A05', '望灣仔', -13), D('A06', '倒數', -4.95), D('A07', 'Welcome 2027', 3),
   D('D01', '無人機升空', 12.6), D('D02', '許總、呂總 2026 初相識', 17), D('D03', '同一個 2026 飛上去', 20), D('D04', '2026 踏入', 23), D('D05', '時光門', 27), D('D06', '爆開', 30.6), D('D07', '2027', 35), D('D08', '同一個 2027 飛落去', 38.4), D('D09', 'Noon 與 Joanne 攜手 2027', 43), D('D10', '2027 新年快樂', 51), D('D11', '每一年都同你一齊過', 59), D('D12', '有你真好', 67), D('D13', '快D病好', 75), D('D14', '天星小輪', 83), D('D15', '你哋兩個', 92), D('D16', '心', 100), D('D17', '心縮細', 103), D('D18', '我愛你 Joanne', 108), D('D19', '飛走', 113.2),
